@@ -1,7 +1,7 @@
 {
   "title": "Mapeador de campo eléctrico",
   "screens": {
-    "explore": "Explore"
+    "explore": "Explorar"
   },
   "a11y": {
     "explore": {
