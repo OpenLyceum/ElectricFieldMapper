@@ -186,7 +186,10 @@ export class VoltmeterNode extends Node {
       baseColor: ElectricFieldMapperColors.voltmeterButtonColorProperty,
       iconWidth: 20,
       accessibleName: a11y.controls.clearEquipotentialsStringProperty,
-      listener: () => model.clearEquipotentials(),
+      listener: () => {
+        model.clearEquipotentials();
+        clearButton.addAccessibleContextResponse(a11y.responses.equipotentialsClearedStringProperty);
+      },
     });
     const plotButton = new RectangularPushButton({
       baseColor: ElectricFieldMapperColors.voltmeterButtonColorProperty,
@@ -194,7 +197,10 @@ export class VoltmeterNode extends Node {
       xMargin: VOLTMETER_NODE_SETTINGS.PLOT_BUTTON_X_MARGIN,
       yMargin: VOLTMETER_NODE_SETTINGS.PLOT_BUTTON_Y_MARGIN,
       accessibleName: a11y.controls.plotEquipotentialStringProperty,
-      listener: () => model.addEquipotentialAtVoltmeter(),
+      listener: () => {
+        model.addEquipotentialAtVoltmeter();
+        plotButton.addAccessibleContextResponse(a11y.responses.equipotentialPlottedStringProperty);
+      },
     });
     const buttons = new HBox({ spacing: VOLTMETER_NODE_SETTINGS.BUTTONS_SPACING, children: [clearButton, plotButton] });
     // Lay the body out around a placeholder, then put the real buttons over it as a sibling of the handle.

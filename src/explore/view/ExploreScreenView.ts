@@ -1,7 +1,7 @@
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { type Bounds2, Vector2, type Vector2Property } from "scenerystack/dot";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
-import { ModelViewTransform2 } from "scenerystack/phetcommon";
+import { ModelViewTransform2, StringUtils } from "scenerystack/phetcommon";
 import {
   DragListener,
   HBox,
@@ -16,6 +16,7 @@ import {
 import { InfoButton, MeasuringTapeNode, type MeasuringTapeUnits, ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
 import { Checkbox, ComboBox, RectangularPushButton } from "scenerystack/sun";
+import { Utterance } from "scenerystack/utterance-queue";
 import { ChargeRepresentationNode } from "../../common/ChargeRepresentationNode.js";
 import {
   ELECTRIC_FIELD_MAPPER_COMBO_BOX_OPTIONS,
@@ -112,6 +113,7 @@ export class ExploreScreenView extends ScreenView {
         const p = mvt.viewToModelPosition(this.globalToLocalPoint(event.pointer.point));
         if (model.fieldBoundsProperty.value.containsPoint(p) && !model.isNearCharge(p)) {
           model.addSeed(p);
+          this.addAccessibleContextResponse(a11y.responses.fieldLineDrawnStringProperty);
         }
       },
     });
@@ -522,12 +524,38 @@ export class ExploreScreenView extends ScreenView {
       const p = model.voltmeterPositionProperty.value;
       if (!model.isNearCharge(p)) {
         model.addSeed(p);
+        this.addAccessibleContextResponse(a11y.responses.fieldLineDrawnStringProperty);
       }
     });
     model.voltmeterActiveProperty.link((enabled) => {
       seedAtVoltmeter.enabled = enabled;
     });
-    const clearLines = button(ui.clearLinesStringProperty, () => model.clearSeeds());
+    const clearLines = button(ui.clearLinesStringProperty, () => {
+      model.clearSeeds();
+      this.addAccessibleContextResponse(a11y.responses.fieldLinesClearedStringProperty);
+    });
+
+    // ── Accessible context responses ──────────────────────────────────────────
+    const chargeCountUtterance = new Utterance();
+    model.charges.lengthProperty.lazyLink((count) => {
+      chargeCountUtterance.alert = StringUtils.fillIn(a11y.responses.chargeCountStringProperty.value, { count });
+      this.addAccessibleContextResponse(chargeCountUtterance);
+    });
+    const presetLabelMap = new Map<string, TReadOnlyProperty<string>>(
+      presetItems.map((item) => [item.value, item.accessibleName]),
+    );
+    const presetUtterance = new Utterance();
+    model.presetProperty.lazyLink((preset) => {
+      if (preset !== "custom") {
+        const labelProperty = presetLabelMap.get(preset);
+        if (labelProperty) {
+          presetUtterance.alert = StringUtils.fillIn(a11y.responses.presetSelectedStringProperty.value, {
+            preset: labelProperty.value,
+          });
+          this.addAccessibleContextResponse(presetUtterance);
+        }
+      }
+    });
     const panel = new ElectricFieldMapperPanel(
       new VBox({
         align: "left",

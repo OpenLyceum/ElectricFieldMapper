@@ -33,7 +33,13 @@
       },
       "responses": {
         "voltmeterReading": "Potential {{value}}",
-        "fieldSensorReading": "Field strength {{strength}}, direction {{direction}}"
+        "fieldSensorReading": "Field strength {{strength}}, direction {{direction}}",
+        "chargeCount": "{{count}} charges on the board.",
+        "presetSelected": "Charge configuration: {{preset}}.",
+        "equipotentialPlotted": "Equipotential line plotted.",
+        "equipotentialsCleared": "Equipotential lines erased.",
+        "fieldLineDrawn": "Field line added.",
+        "fieldLinesCleared": "Drawn field lines cleared."
       },
       "detailStates": {
         "voltmeterOnBoard": "Voltmeter on the board.",

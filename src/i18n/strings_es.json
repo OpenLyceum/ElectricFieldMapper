@@ -33,7 +33,13 @@
       },
       "responses": {
         "voltmeterReading": "Potencial {{value}}",
-        "fieldSensorReading": "Intensidad {{strength}}, dirección {{direction}}"
+        "fieldSensorReading": "Intensidad {{strength}}, dirección {{direction}}",
+        "chargeCount": "{{count}} cargas en el tablero.",
+        "presetSelected": "Configuración de cargas: {{preset}}.",
+        "equipotentialPlotted": "Línea equipotencial trazada.",
+        "equipotentialsCleared": "Líneas equipotenciales borradas.",
+        "fieldLineDrawn": "Línea de campo añadida.",
+        "fieldLinesCleared": "Líneas de campo dibujadas borradas."
       },
       "detailStates": {
         "voltmeterOnBoard": "El voltímetro está en el tablero.",

@@ -33,7 +33,13 @@
       },
       "responses": {
         "voltmeterReading": "Potentiel {{value}}",
-        "fieldSensorReading": "Intensité {{strength}}, direction {{direction}}"
+        "fieldSensorReading": "Intensité {{strength}}, direction {{direction}}",
+        "chargeCount": "{{count}} charges dans la zone du champ.",
+        "presetSelected": "Configuration de charges : {{preset}}.",
+        "equipotentialPlotted": "Ligne équipotentielle tracée.",
+        "equipotentialsCleared": "Lignes équipotentielles effacées.",
+        "fieldLineDrawn": "Ligne de champ ajoutée.",
+        "fieldLinesCleared": "Lignes de champ tracées effacées."
       },
       "detailStates": {
         "voltmeterOnBoard": "Le voltmètre est dans la zone du champ.",
