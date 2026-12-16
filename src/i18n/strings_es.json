@@ -74,7 +74,6 @@
   "ui": {
     "charges": "Cargas",
     "addPositive": "+ Carga",
-    "addNegative": "− Carga",
     "positiveOneNc": "+1 nC",
     "negativeOneNc": "−1 nC",
     "removeLast": "Quitar última",
