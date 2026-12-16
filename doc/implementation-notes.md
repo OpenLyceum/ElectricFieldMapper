@@ -1,6 +1,26 @@
 # Implementation notes
 
-The simulation was scaffolded from `SceneryStackTemplate` and uses a single Explore screen. The published PhET `Charges and Fields` source under `/home/veillette/totality/charges-and-fields` informed the point-charge field and potential formulas, the charge and sensor appearance, the voltage-map colours, and the voltmeter with equipotential plotting. The local `/home/veillette/vgit/charges-and-fields` fork supplied the bidirectional RK4 field-line approach. This repo implements its own model and CanvasNode drawing with SceneryStack package imports.
+The simulation was scaffolded from `SceneryStackTemplate` and uses a single Explore screen (`src/explore/`). The published PhET `Charges and Fields` source (upstream reference: `/home/veillette/totality/charges-and-fields`) informed the point-charge field and potential formulas, the charge and sensor appearance, the voltage-map colours, and the voltmeter with equipotential plotting. A local RK4 field-line fork (upstream reference: `/home/veillette/vgit/charges-and-fields`) supplied the bidirectional RK4 field-line approach. This repo implements its own model and CanvasNode drawing with SceneryStack package imports.
+
+```
+src/
+  main.ts, ElectricFieldMapperColors.ts, ElectricFieldMapperConstants.ts, ElectricFieldMapperNamespace.ts
+  common/
+    model/               ChargePresets.ts, FieldDisplayOptions.ts, Point.ts
+    ChargeRepresentationNode.ts, ElectricFieldMapperHotkeyData.ts,
+    ElectricFieldMapperPanel.ts, ElectricFieldMapperScreenIcons.ts, *Options.ts
+  explore/
+    ExploreScreen.ts
+    model/               ExploreModel.ts, FieldPhysics.ts
+    view/                ExploreScreenView.ts, FieldCanvasNode.ts, ChargeNode.ts,
+                         ElectricFieldSensorNode.ts, VoltmeterNode.ts, GridScaleNode.ts,
+                         FieldLinesInfoDialog.ts, arrowDisplay.ts, formatReadout.ts,
+                         potentialColor.ts, ExploreScreenSummaryContent.ts,
+                         ExploreKeyboardHelpContent.ts
+  preferences/           ElectricFieldMapperPreferencesModel.ts,
+                         ElectricFieldMapperPreferencesNode.ts,
+                         electricFieldMapperQueryParameters.ts
+```
 
 The model owns each charge's reactive position, overlay toggles (including Values for sensor and equipotential numbers and the grid scale arrow), field sensors, voltmeter and measuring tape state, equipotential seeds, and manual field-line seeds. `changeCountProperty` invalidates the canvas when a charge or seed changes. `ChargeNode` listens to charge positions and calls `notifyChanged()` during dragging; the pure model computes snapshots from the current positions. Snapshots exclude charges outside the visible field and combine coincident charges into net sources before applying singularity cutoffs. Vector arrows are sampled on a half-metre grid. Their length follows the Arrow length preference: compressed (the default logarithm), direction only, or clipped linear. Sensor and voltmeter readouts stay in physical units. The voltmeter ring uses the same voltage colour scale as the map.
 
@@ -51,8 +71,8 @@ The voltmeter’s focusable handle and plotting buttons are siblings. Its drag l
 
 ## Lifetime and validation
 
-The screen, model, preferences, and persistent measuring-tool nodes live for the duration of the simulation. Their property links are installed once. Charge and sensor nodes are created and disposed as their model objects are added or removed; removal disposes the node before its position property. The canvas and screen-summary classes provide explicit unlinking/disposal for their observers. The disposal suite currently covers `PointCharge` and `ElectricFieldSensor`; it does not constitute a full browser heap audit of the screen.
+The screen, model, preferences, and persistent measuring-tool nodes live for the duration of the simulation. Their property links are installed once. Charge and sensor nodes are created and disposed as their model objects are added or removed; removal disposes the node before its position property. The canvas and screen-summary classes provide explicit unlinking/disposal for their observers. `tests/memory-leak.test.ts` covers `PointCharge`, `ElectricFieldSensor`, `ChargeRepresentationNode`, `ChargeNode` (positive and negative), `ElectricFieldSensorNode`, and `FieldCanvasNode` against a live model, including `expectNoListenerGrowth` checks on model, item, a11y string, and manually linked color Properties. Browser and headless memory soaks live in `tests/soak/browser.spec.ts` and `tests/soak/headless.soak.ts` (`npm run test:soak`).
 
-Pure electrostatics and tracing constants live beside their algorithms in `FieldPhysics.ts`; visible bounds and default tool positions live in `ExploreModel.ts`; shared grid and layout constants live in `ElectricFieldMapperConstants.ts`. Rendering-specific constants are local to their views.
+Shared numeric settings across electrostatics, tracing, layout, views, and preferences are centralized in named settings objects in `src/ElectricFieldMapperConstants.ts` (`FIELD_PHYSICS_SETTINGS`, `EXPLORE_MODEL_SETTINGS`, `EXPLORE_MODEL_COORDINATES`, `FIELD_CANVAS_NODE_SETTINGS`, `ARROW_DISPLAY_SETTINGS`, `VOLTMETER_NODE_SETTINGS`, etc.). `FieldPhysics.ts` retains local aliases for its named physical quantities, and `ExploreModel.ts` retains the typed `FIELD_BOUNDS` and `ENLARGED_FIELD_BOUNDS` objects. Shared domain types and preset/preference option lists live under `src/common/model/` (`Point.ts`, `ChargePresets.ts`, `FieldDisplayOptions.ts`) to respect architecture boundaries enforced by dependency-cruiser.
 
-Run `npm run lint && npm run check && npm run build && npm test`, then `npm run test:fuzz:quick`. Browser regressions under `tests/browser/` run with `npx playwright test tests/browser`. The unit suites cover Coulomb superposition, coincident-source cancellation, field and equipotential tracing, field zeros, presets, tool state, launch/reset behavior, arrow scaling, screen descriptions, and disposal of dynamic model objects. See [model.md](model.md) for numerical limits and illustrative line-density behavior.
+Requires Node 26 (`engines.node` / `devEngines.runtime`); TypeScript helper scripts under `scripts/` run directly with `node` (no `tsx`). Run `npm run lint && npm run check && npm run check:architecture && npm run check:unused && npm run build && npm test`, then `npm run test:fuzz:quick` (`tests/fuzz/fuzz.spec.ts`). Browser regressions under `tests/browser/` (`charge-keyboard.spec.ts`, `keyboard-help.spec.ts`, `preferences.spec.ts`) run with `npm run test:browser`. The unit suites cover Coulomb superposition, coincident-source cancellation, field and equipotential tracing, field zeros, presets, tool state, launch/reset behavior, arrow scaling, screen descriptions, and disposal/listener-count leaks. See [model.md](model.md) for numerical limits and illustrative line-density behavior.
