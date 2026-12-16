@@ -31,6 +31,10 @@
         "info": "Dónde terminan las líneas de campo",
         "reset": "Restablecer todo"
       },
+      "responses": {
+        "voltmeterReading": "Potencial {{value}}",
+        "fieldSensorReading": "Intensidad {{strength}}, dirección {{direction}}"
+      },
       "detailStates": {
         "voltmeterOnBoard": "El voltímetro está en el tablero.",
         "voltmeterInToolbox": "El voltímetro está en la caja de herramientas.",
@@ -99,12 +103,9 @@
     "seedAtProbe": "Línea en el voltímetro",
     "clearLines": "Borrar líneas",
     "hint": "Arrastra cargas y sensores de la caja al tablero y devuélvelos para quitarlos. Arrastra el voltímetro o la cinta métrica desde Herramientas. Activa Tocar para dibujar y toca el tablero.",
-    "fieldStrength": "Intensidad",
-    "potential": "Potencial",
     "sensors": "Sensores",
     "tools": "Herramientas",
     "voltmeter": "Voltímetro",
-    "direction": "Dirección",
     "centimeterUnit": "cm",
     "oneMeter": "1 metro",
     "infoTitle": "Dónde terminan las líneas de campo",

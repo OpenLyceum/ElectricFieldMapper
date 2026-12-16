@@ -1,6 +1,6 @@
 import { Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
-import type { ModelViewTransform2 } from "scenerystack/phetcommon";
+import { type ModelViewTransform2, StringUtils } from "scenerystack/phetcommon";
 import {
   Circle,
   HBox,
@@ -250,7 +250,11 @@ export class VoltmeterNode extends Node {
     // Announce the reading once released; changing PDOM content mid-drag would interrupt a keyboard drag.
     this.dragListener.isPressedProperty.lazyLink((pressed) => {
       if (!pressed) {
-        dragHandle.addAccessibleObjectResponse(`${ui.potentialStringProperty.value} ${readout.string}`);
+        dragHandle.addAccessibleObjectResponse(
+          StringUtils.fillIn(a11y.responses.voltmeterReadingStringProperty.value, {
+            value: readout.string,
+          }),
+        );
       }
     });
     dragHandle.addInputListener(

@@ -1,5 +1,5 @@
 import { toFixed, type Vector2 } from "scenerystack/dot";
-import type { ModelViewTransform2 } from "scenerystack/phetcommon";
+import { type ModelViewTransform2, StringUtils } from "scenerystack/phetcommon";
 import { Circle, KeyboardListener, Node, type NodeOptions, RichDragListener, Text } from "scenerystack/scenery";
 import { ArrowNode } from "scenerystack/scenery-phet";
 import { REMOVE_ITEM_HOTKEY_DATA } from "../../common/ElectricFieldMapperHotkeyData.js";
@@ -35,7 +35,6 @@ export class ElectricFieldSensorNode extends Node {
   ) {
     const strings = StringManager.getInstance();
     const a11y = strings.getExploreA11yStrings();
-    const ui = strings.getUiStrings();
     super({
       cursor: "grab",
       tagName: "div",
@@ -116,8 +115,10 @@ export class ElectricFieldSensorNode extends Node {
     const announceReading = (pressed: boolean): void => {
       if (!pressed) {
         this.addAccessibleObjectResponse(
-          `${ui.fieldStrengthStringProperty.value} ${strengthText.string}, ` +
-            `${ui.directionStringProperty.value} ${angleText.string}`,
+          StringUtils.fillIn(a11y.responses.fieldSensorReadingStringProperty.value, {
+            strength: strengthText.string,
+            direction: angleText.string,
+          }),
         );
       }
     };

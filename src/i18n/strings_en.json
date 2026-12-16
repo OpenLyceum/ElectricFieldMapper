@@ -31,6 +31,10 @@
         "info": "Where field lines end",
         "reset": "Reset all"
       },
+      "responses": {
+        "voltmeterReading": "Potential {{value}}",
+        "fieldSensorReading": "Field strength {{strength}}, direction {{direction}}"
+      },
       "detailStates": {
         "voltmeterOnBoard": "Voltmeter on the board.",
         "voltmeterInToolbox": "Voltmeter in the toolbox.",
@@ -99,12 +103,9 @@
     "seedAtProbe": "Line at voltmeter",
     "clearLines": "Clear drawn lines",
     "hint": "Drag charges and sensors from the box onto the board and back to remove them. Drag the voltmeter or measuring tape from Tools. Select Tap to draw, then tap the board.",
-    "fieldStrength": "Field strength",
-    "potential": "Potential",
     "sensors": "Sensors",
     "tools": "Tools",
     "voltmeter": "Voltmeter",
-    "direction": "Direction",
     "centimeterUnit": "cm",
     "oneMeter": "1 meter",
     "infoTitle": "Where field lines end",

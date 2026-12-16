@@ -31,6 +31,10 @@
         "info": "Où finissent les lignes de champ",
         "reset": "Tout réinitialiser"
       },
+      "responses": {
+        "voltmeterReading": "Potentiel {{value}}",
+        "fieldSensorReading": "Intensité {{strength}}, direction {{direction}}"
+      },
       "detailStates": {
         "voltmeterOnBoard": "Le voltmètre est dans la zone du champ.",
         "voltmeterInToolbox": "Le voltmètre est dans la boîte à outils.",
@@ -99,12 +103,9 @@
     "seedAtProbe": "Ligne au voltmètre",
     "clearLines": "Effacer les lignes",
     "hint": "Glissez charges et capteurs de la boîte vers la zone et ramenez-les pour les retirer. Glissez le voltmètre ou le ruban à mesurer depuis Outils. Activez le tracé puis touchez la zone.",
-    "fieldStrength": "Intensité",
-    "potential": "Potentiel",
     "sensors": "Capteurs",
     "tools": "Outils",
     "voltmeter": "Voltmètre",
-    "direction": "Direction",
     "centimeterUnit": "cm",
     "oneMeter": "1 mètre",
     "infoTitle": "Où finissent les lignes de champ",
