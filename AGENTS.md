@@ -58,7 +58,7 @@ Run `npm run lint && npm run check && npm run build && npm test` in this directo
 
 ## Compliance carve-outs
 
-- **Hardcoded colors (computed):** `src/explore/view/potentialColor.ts` generates RGB/RGBA CSS by blending `ElectricFieldMapperColors` profile values; this is not an independent hardcoded palette.
+None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
 
 ## Accessibility
 
