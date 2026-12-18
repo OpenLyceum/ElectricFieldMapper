@@ -1,9 +1,10 @@
 import type { Vector2 } from "scenerystack/dot";
+import { Shape } from "scenerystack/kite";
 import type { ModelViewTransform2 } from "scenerystack/phetcommon";
 import { KeyboardListener, Node, RichDragListener } from "scenerystack/scenery";
 import { ChargeRepresentationNode } from "../../common/ChargeRepresentationNode.js";
 import { REMOVE_ITEM_HOTKEY_DATA } from "../../common/ElectricFieldMapperHotkeyData.js";
-import { CHARGE_NODE_SETTINGS, GRID_SPACING_M } from "../../ElectricFieldMapperConstants.js";
+import { CHARGE_NODE_SETTINGS, CHARGE_VIEW_RADIUS, GRID_SPACING_M } from "../../ElectricFieldMapperConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { ExploreModel, PointCharge } from "../model/ExploreModel.js";
 
@@ -25,6 +26,7 @@ export class ChargeNode extends Node {
       cursor: "grab",
       tagName: "div",
       focusable: true,
+      focusHighlight: Shape.circle(0, 0, CHARGE_VIEW_RADIUS + 5),
       accessibleName:
         charge.q > 0 ? a11y.controls.positiveChargeStringProperty : a11y.controls.negativeChargeStringProperty,
       accessibleHelpText: a11y.controls.moveChargeStringProperty,

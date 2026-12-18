@@ -1,4 +1,5 @@
 import { toFixed, type Vector2 } from "scenerystack/dot";
+import { Shape } from "scenerystack/kite";
 import { type ModelViewTransform2, StringUtils } from "scenerystack/phetcommon";
 import { Circle, KeyboardListener, Node, type NodeOptions, RichDragListener, Text } from "scenerystack/scenery";
 import { ArrowNode } from "scenerystack/scenery-phet";
@@ -39,6 +40,7 @@ export class ElectricFieldSensorNode extends Node {
       cursor: "grab",
       tagName: "div",
       focusable: true,
+      focusHighlight: Shape.circle(0, 0, FIELD_SENSOR_VIEW_RADIUS + 5),
       accessibleName: a11y.controls.fieldSensorStringProperty,
       accessibleHelpText: a11y.controls.moveFieldSensorStringProperty,
     });

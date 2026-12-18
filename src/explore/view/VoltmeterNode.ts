@@ -153,6 +153,7 @@ export class VoltmeterNode extends Node {
       cursor: "grab",
       tagName: "div",
       focusable: true,
+      focusHighlight: Shape.circle(0, 0, R + 5),
       accessibleName: a11y.controls.voltmeterStringProperty,
       accessibleHelpText: a11y.controls.moveVoltmeterStringProperty,
     });
