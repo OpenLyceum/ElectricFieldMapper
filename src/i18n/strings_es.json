@@ -3,6 +3,45 @@
   "screens": {
     "explore": "Explorar"
   },
+  "ui": {
+    "charges": "Cargas",
+    "addPositive": "+ Carga",
+    "positiveOneNc": "+1 nC",
+    "negativeOneNc": "−1 nC",
+    "removeLast": "Quitar última",
+    "clearCharges": "Borrar todas",
+    "chargePresets": "Configuraciones",
+    "snapToGrid": "Ajustar cargas a la cuadrícula",
+    "presets": {
+      "custom": "Personalizada",
+      "dipole": "Dipolo",
+      "likePair": "Dos cargas positivas",
+      "line": "Línea de cargas positivas",
+      "alternatingLine": "Línea de cargas alternas",
+      "square": "Cuadrado de cargas positivas",
+      "quadrupole": "Cuadrupolo",
+      "parallelPlates": "Placas paralelas"
+    },
+    "display": "Mostrar",
+    "showVectors": "Vectores de campo",
+    "showLines": "Líneas de campo",
+    "showVoltage": "Voltaje",
+    "showValues": "Valores",
+    "automaticLines": "Líneas automáticas",
+    "showGrid": "Cuadrícula",
+    "draw": "Dibujar líneas",
+    "drawMode": "Tocar para dibujar",
+    "seedAtProbe": "Línea en el voltímetro",
+    "clearLines": "Borrar líneas",
+    "hint": "Arrastra cargas y sensores de la caja al tablero y devuélvelos para quitarlos. Arrastra el voltímetro o la cinta métrica desde Herramientas. Activa Tocar para dibujar y toca el tablero.",
+    "sensors": "Sensores",
+    "tools": "Herramientas",
+    "voltmeter": "Voltímetro",
+    "centimeterUnit": "cm",
+    "oneMeter": "1 metro",
+    "infoTitle": "Dónde terminan las líneas de campo",
+    "infoBody": "Las líneas de campo eléctrico suelen salir de cargas positivas y terminar en cargas negativas o extenderse hasta el infinito. Esta regla tiene excepciones. Elige <b>Cuadrado de cargas positivas</b>: algunas líneas de campo se acercan al centro del cuadrado. Allí, los campos de las cuatro cargas se cancelan exactamente y el campo eléctrico es cero. Estas líneas terminan en ese punto de campo nulo, donde el campo no tiene dirección, en lugar de terminar en una carga negativa o en el infinito."
+  },
   "a11y": {
     "explore": {
       "screenSummary": {
@@ -76,44 +115,5 @@
     "fieldLineArrowheads": "Puntas en las líneas de campo",
     "linesPerNanocoulomb": "Líneas por nanoculombio",
     "showFieldZeros": "Marcar los ceros del campo"
-  },
-  "ui": {
-    "charges": "Cargas",
-    "addPositive": "+ Carga",
-    "positiveOneNc": "+1 nC",
-    "negativeOneNc": "−1 nC",
-    "removeLast": "Quitar última",
-    "clearCharges": "Borrar todas",
-    "chargePresets": "Configuraciones",
-    "snapToGrid": "Ajustar cargas a la cuadrícula",
-    "presets": {
-      "custom": "Personalizada",
-      "dipole": "Dipolo",
-      "likePair": "Dos cargas positivas",
-      "line": "Línea de cargas positivas",
-      "alternatingLine": "Línea de cargas alternas",
-      "square": "Cuadrado de cargas positivas",
-      "quadrupole": "Cuadrupolo",
-      "parallelPlates": "Placas paralelas"
-    },
-    "display": "Mostrar",
-    "showVectors": "Vectores de campo",
-    "showLines": "Líneas de campo",
-    "showVoltage": "Voltaje",
-    "showValues": "Valores",
-    "automaticLines": "Líneas automáticas",
-    "showGrid": "Cuadrícula",
-    "draw": "Dibujar líneas",
-    "drawMode": "Tocar para dibujar",
-    "seedAtProbe": "Línea en el voltímetro",
-    "clearLines": "Borrar líneas",
-    "hint": "Arrastra cargas y sensores de la caja al tablero y devuélvelos para quitarlos. Arrastra el voltímetro o la cinta métrica desde Herramientas. Activa Tocar para dibujar y toca el tablero.",
-    "sensors": "Sensores",
-    "tools": "Herramientas",
-    "voltmeter": "Voltímetro",
-    "centimeterUnit": "cm",
-    "oneMeter": "1 metro",
-    "infoTitle": "Dónde terminan las líneas de campo",
-    "infoBody": "Las líneas de campo eléctrico suelen salir de cargas positivas y terminar en cargas negativas o extenderse hasta el infinito. Esta regla tiene excepciones. Elige <b>Cuadrado de cargas positivas</b>: algunas líneas de campo se acercan al centro del cuadrado. Allí, los campos de las cuatro cargas se cancelan exactamente y el campo eléctrico es cero. Estas líneas terminan en ese punto de campo nulo, donde el campo no tiene dirección, en lugar de terminar en una carga negativa o en el infinito."
   }
 }

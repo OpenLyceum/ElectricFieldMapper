@@ -3,6 +3,45 @@
   "screens": {
     "explore": "Explore"
   },
+  "ui": {
+    "charges": "Charges",
+    "addPositive": "+ Charge",
+    "positiveOneNc": "+1 nC",
+    "negativeOneNc": "−1 nC",
+    "removeLast": "Remove last",
+    "clearCharges": "Clear all",
+    "chargePresets": "Configurations",
+    "snapToGrid": "Snap charges to grid",
+    "presets": {
+      "custom": "Custom",
+      "dipole": "Dipole",
+      "likePair": "Two positive charges",
+      "line": "Line of positive charges",
+      "alternatingLine": "Alternating charge line",
+      "square": "Square of positive charges",
+      "quadrupole": "Quadrupole",
+      "parallelPlates": "Parallel plates"
+    },
+    "display": "Display",
+    "showVectors": "Field vectors",
+    "showLines": "Field lines",
+    "showVoltage": "Voltage",
+    "showValues": "Values",
+    "automaticLines": "Automatic lines",
+    "showGrid": "Grid",
+    "draw": "Draw lines",
+    "drawMode": "Tap to draw",
+    "seedAtProbe": "Line at voltmeter",
+    "clearLines": "Clear drawn lines",
+    "hint": "Drag charges and sensors from the box onto the board and back to remove them. Drag the voltmeter or measuring tape from Tools. Select Tap to draw, then tap the board.",
+    "sensors": "Sensors",
+    "tools": "Tools",
+    "voltmeter": "Voltmeter",
+    "centimeterUnit": "cm",
+    "oneMeter": "1 meter",
+    "infoTitle": "Where field lines end",
+    "infoBody": "Electric field lines usually start on positive charges and end on negative charges or extend to infinity. This rule has exceptions. Choose <b>Square of positive charges</b>: some field lines approach the center of the square. There, the fields from the four charges cancel exactly, making the electric field zero. These lines end at this zero-field point, where the field has no direction, rather than at a negative charge or infinity."
+  },
   "a11y": {
     "explore": {
       "screenSummary": {
@@ -76,44 +115,5 @@
     "fieldLineArrowheads": "Arrowheads on field lines",
     "linesPerNanocoulomb": "Lines per nanocoulomb",
     "showFieldZeros": "Mark field zeros"
-  },
-  "ui": {
-    "charges": "Charges",
-    "addPositive": "+ Charge",
-    "positiveOneNc": "+1 nC",
-    "negativeOneNc": "−1 nC",
-    "removeLast": "Remove last",
-    "clearCharges": "Clear all",
-    "chargePresets": "Configurations",
-    "snapToGrid": "Snap charges to grid",
-    "presets": {
-      "custom": "Custom",
-      "dipole": "Dipole",
-      "likePair": "Two positive charges",
-      "line": "Line of positive charges",
-      "alternatingLine": "Alternating charge line",
-      "square": "Square of positive charges",
-      "quadrupole": "Quadrupole",
-      "parallelPlates": "Parallel plates"
-    },
-    "display": "Display",
-    "showVectors": "Field vectors",
-    "showLines": "Field lines",
-    "showVoltage": "Voltage",
-    "showValues": "Values",
-    "automaticLines": "Automatic lines",
-    "showGrid": "Grid",
-    "draw": "Draw lines",
-    "drawMode": "Tap to draw",
-    "seedAtProbe": "Line at voltmeter",
-    "clearLines": "Clear drawn lines",
-    "hint": "Drag charges and sensors from the box onto the board and back to remove them. Drag the voltmeter or measuring tape from Tools. Select Tap to draw, then tap the board.",
-    "sensors": "Sensors",
-    "tools": "Tools",
-    "voltmeter": "Voltmeter",
-    "centimeterUnit": "cm",
-    "oneMeter": "1 meter",
-    "infoTitle": "Where field lines end",
-    "infoBody": "Electric field lines usually start on positive charges and end on negative charges or extend to infinity. This rule has exceptions. Choose <b>Square of positive charges</b>: some field lines approach the center of the square. There, the fields from the four charges cancel exactly, making the electric field zero. These lines end at this zero-field point, where the field has no direction, rather than at a negative charge or infinity."
   }
 }
