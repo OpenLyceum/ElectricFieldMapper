@@ -3,6 +3,45 @@
   "screens": {
     "explore": "Explorer"
   },
+  "ui": {
+    "charges": "Charges",
+    "addPositive": "+ Charge",
+    "positiveOneNc": "+1 nC",
+    "negativeOneNc": "−1 nC",
+    "removeLast": "Retirer dernière",
+    "clearCharges": "Tout effacer",
+    "chargePresets": "Configurations",
+    "snapToGrid": "Aligner les charges sur la grille",
+    "presets": {
+      "custom": "Personnalisée",
+      "dipole": "Dipôle",
+      "likePair": "Deux charges positives",
+      "line": "Ligne de charges positives",
+      "alternatingLine": "Ligne de charges alternées",
+      "square": "Carré de charges positives",
+      "quadrupole": "Quadrupôle",
+      "parallelPlates": "Plaques parallèles"
+    },
+    "display": "Affichage",
+    "showVectors": "Vecteurs du champ",
+    "showLines": "Lignes de champ",
+    "showVoltage": "Tension",
+    "showValues": "Valeurs",
+    "automaticLines": "Lignes automatiques",
+    "showGrid": "Grille",
+    "draw": "Tracer des lignes",
+    "drawMode": "Toucher pour tracer",
+    "seedAtProbe": "Ligne au voltmètre",
+    "clearLines": "Effacer les lignes",
+    "hint": "Glissez charges et capteurs de la boîte vers la zone et ramenez-les pour les retirer. Glissez le voltmètre ou le ruban à mesurer depuis Outils. Activez le tracé puis touchez la zone.",
+    "sensors": "Capteurs",
+    "tools": "Outils",
+    "voltmeter": "Voltmètre",
+    "centimeterUnit": "cm",
+    "oneMeter": "1 mètre",
+    "infoTitle": "Où finissent les lignes de champ",
+    "infoBody": "Les lignes de champ électrique partent généralement de charges positives et se terminent sur des charges négatives ou s’étendent à l’infini. Cette règle a des exceptions. Choisis <b>Carré de charges positives</b> : certaines lignes de champ s’approchent du centre du carré. Là, les champs des quatre charges se compensent exactement et le champ électrique est nul. Ces lignes se terminent en ce point de champ nul, où le champ n’a pas de direction, plutôt que sur une charge négative ou à l’infini."
+  },
   "a11y": {
     "explore": {
       "screenSummary": {
@@ -76,44 +115,5 @@
     "fieldLineArrowheads": "Pointes sur les lignes de champ",
     "linesPerNanocoulomb": "Lignes par nanocoulomb",
     "showFieldZeros": "Marquer les zéros du champ"
-  },
-  "ui": {
-    "charges": "Charges",
-    "addPositive": "+ Charge",
-    "positiveOneNc": "+1 nC",
-    "negativeOneNc": "−1 nC",
-    "removeLast": "Retirer dernière",
-    "clearCharges": "Tout effacer",
-    "chargePresets": "Configurations",
-    "snapToGrid": "Aligner les charges sur la grille",
-    "presets": {
-      "custom": "Personnalisée",
-      "dipole": "Dipôle",
-      "likePair": "Deux charges positives",
-      "line": "Ligne de charges positives",
-      "alternatingLine": "Ligne de charges alternées",
-      "square": "Carré de charges positives",
-      "quadrupole": "Quadrupôle",
-      "parallelPlates": "Plaques parallèles"
-    },
-    "display": "Affichage",
-    "showVectors": "Vecteurs du champ",
-    "showLines": "Lignes de champ",
-    "showVoltage": "Tension",
-    "showValues": "Valeurs",
-    "automaticLines": "Lignes automatiques",
-    "showGrid": "Grille",
-    "draw": "Tracer des lignes",
-    "drawMode": "Toucher pour tracer",
-    "seedAtProbe": "Ligne au voltmètre",
-    "clearLines": "Effacer les lignes",
-    "hint": "Glissez charges et capteurs de la boîte vers la zone et ramenez-les pour les retirer. Glissez le voltmètre ou le ruban à mesurer depuis Outils. Activez le tracé puis touchez la zone.",
-    "sensors": "Capteurs",
-    "tools": "Outils",
-    "voltmeter": "Voltmètre",
-    "centimeterUnit": "cm",
-    "oneMeter": "1 mètre",
-    "infoTitle": "Où finissent les lignes de champ",
-    "infoBody": "Les lignes de champ électrique partent généralement de charges positives et se terminent sur des charges négatives ou s’étendent à l’infini. Cette règle a des exceptions. Choisis <b>Carré de charges positives</b> : certaines lignes de champ s’approchent du centre du carré. Là, les champs des quatre charges se compensent exactement et le champ électrique est nul. Ces lignes se terminent en ce point de champ nul, où le champ n’a pas de direction, plutôt que sur une charge négative ou à l’infini."
   }
 }
