@@ -1,6 +1,10 @@
-# Electric Field Mapper model
+# Electric Field Mapper — Model
 
-The Explore screen represents static point charges of +1 or −1 nanocoulomb at positions in metres. It starts with a dipole unless a launch parameter selects another configuration. Any number of charges can be added without replacing the others. Model x increases to the right and model y increases downward; sensor angles are reported counterclockwise from +x.
+For URL settings, keyboard interaction and rendering, see the [implementation notes](implementation-notes.md).
+
+## Overview
+
+The Explore screen represents static point charges of +1 or −1 nanocoulomb at positions in metres. It starts with a dipole unless a launch parameter selects another configuration. The initial dipole has +1 nC at (−1.5, 0) m and −1 nC at (1.5, 0) m. Students can add charges, trace curves and measure field, voltage and distance. Model x increases to the right and model y increases downward; sensor angles are reported counterclockwise from +x.
 
 The field fills the visible screen behind the controls. Resizing the window reveals more field, with a fixed scale of 83 design pixels per metre, up to x = −16 to 16 m and y = −12 to 12 m. The model's initial bounds, before the view supplies the visible area, are x = −4 to 4 m and y = −3 to 3 m. Shrinking the window brings charges and tools back into view without changing the selected configuration to Custom.
 
@@ -41,7 +45,7 @@ The optional **Mark field zeros** preference searches the visible field with a c
 
 **Voltage** samples V in 0.05 m cells and blends from the board colour at zero toward red for positive and blue for negative potential. The image is smoothed when scaled. The default full scale is ±40 V. Preferences also offers ±10 V, ±200 V, or automatic scaling. Automatic scaling takes the 90th percentile of finite |V| samples on a coarse 0.25 m grid, clamped to 5–500 V; an empty field uses 40 V. Numeric readings remain unsaturated.
 
-The voltmeter measures V at its crosshair, and its ring uses the map's voltage scale. The pencil button stores an equipotential seed there, outside a small exclusion region around each net source. RK4 steps run perpendicular to E, followed by the Newton correction
+The voltmeter measures V at its crosshair, and its ring uses the map's voltage scale. The pencil button stores an equipotential seed there, provided the crosshair is at least 0.195 m from each net source (1.3 times the mask radius). Steps of 0.03 m use RK4 to run perpendicular to E, followed by the Newton correction
 
 ```text
 r ← r + (V(r) − V₀) E / |E|²
@@ -55,4 +59,13 @@ Electric field sensors show a red arrow linear in |E| at 12 pixels per V/m, capp
 
 The measuring tape reports the distance between its draggable ends in centimetres. With both snapping and the grid enabled, its ends snap to the minor 0.1 m grid on release. The voltmeter and tape readings remain visible when **Values** is off. Charges and sensors can be returned to their box; the voltmeter and tape can be returned to Tools. Keyboard users can add tools with Enter or Space, move them with arrows or WASD, and remove or put them away with Delete or Backspace.
 
-Reset All clears drawn seeds and sensors, puts away the voltmeter and tape, restores their positions, and restores the opening configuration and checkbox values from the URL. Simulation preferences survive Reset All. See [implementation notes](implementation-notes.md#launch-query-parameters) for the launch parameters and defaults.
+Reset All clears drawn seeds and sensors, puts away the voltmeter and tape, restores their positions, and restores the opening configuration and checkbox values from the URL. Simulation preferences survive Reset All.
+
+## Simplifications and assumptions
+
+This is a plane through a three-dimensional electrostatic field. The charges stay where placed and the tools do not perturb the field. A line leaving the window may continue to a charge outside the plotted segment. The disks obscure the singularities and the finite trace limits can leave a contour open. The zero search accepts residual fields below 0.0001 V/m and merges candidates closer than 0.25 m, so the markers cannot resolve every cancellation point.
+
+## References
+
+- PhET, [Charges and Fields](https://github.com/phetsims/charges-and-fields), for the point-charge model, instruments and voltage colours.
+- The local Charges and Fields extension supplied the bidirectional Runge–Kutta tracing approach. The projection and zero search are implemented in `src/explore/model/FieldPhysics.ts`.
