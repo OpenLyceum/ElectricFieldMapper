@@ -34,6 +34,11 @@
     "seedAtProbe": "Line at voltmeter",
     "clearLines": "Clear drawn lines",
     "hint": "Drag charges and sensors from the box onto the board and back to remove them. Drag the voltmeter or measuring tape from Tools. Select Tap to draw, then tap the board.",
+    "lineRefusals": {
+      "noNetCharge": "No line drawn: the board has no net charge.",
+      "onCharge": "No line drawn: this point is on a charge.",
+      "zeroField": "No line drawn: the field is zero here."
+    },
     "sensors": "Sensors",
     "tools": "Tools",
     "voltmeter": "Voltmeter",
@@ -49,7 +54,7 @@
         "controlArea": "Drag charges and electric field sensors from the box onto the board, or back to the box to remove them. Drag the voltmeter or the measuring tape from the toolbox. Change the overlays and draw field lines.",
         "interactionHint": "Drag a charge or sensor from the box onto the board. Drag it back to the box to remove it. Drag the voltmeter or measuring tape from Tools. Turn on Tap to draw, then tap the board to place field lines."
       },
-      "currentDetails": "{{chargeCount}} charges. {{sensorCount}} electric field sensors. {{voltmeterState}} {{measuringTapeState}} {{voltageMapState}} {{valuesState}} {{fieldLineCount}} drawn field lines. {{equipotentialCount}} equipotential lines.",
+      "currentDetails": "Charges: {{chargeCount}}. Electric field sensors: {{sensorCount}}.{{sensorReadings}} {{voltmeterState}} {{measuringTapeState}} {{voltageMapState}} {{valuesState}} Drawn field lines: {{fieldLineCount}}. Equipotential lines: {{equipotentialCount}}.",
       "controls": {
         "playArea": "Field board. When Tap to draw is selected, tap to place a field line.",
         "positiveCharge": "Positive one nanocoulomb charge",
@@ -63,6 +68,7 @@
         "moveVoltmeter": "Drag or use arrow keys to measure the potential elsewhere. Drag it to the toolbox or press Delete to put it away.",
         "takeVoltmeter": "Drag onto the board, or press Enter or Space to use the voltmeter.",
         "measuringTape": "Measuring tape",
+        "measuringTapeTip": "Measuring tape tip",
         "takeMeasuringTape": "Drag onto the board, or press Enter or Space to use the measuring tape. Drag either end. Press Delete to put it away.",
         "plotEquipotential": "Plot equipotential line through the crosshair",
         "clearEquipotentials": "Erase equipotential lines",
@@ -73,7 +79,10 @@
       "responses": {
         "voltmeterReading": "Potential {{value}}",
         "fieldSensorReading": "Field strength {{strength}}, direction {{direction}}",
-        "chargeCount": "{{count}} charges on the board.",
+        "fieldSensorZero": "Field strength zero, no direction",
+        "fieldSensorOnCharge": "No field reading inside a charge",
+        "measuringTapeReading": "Distance {{distance}}",
+        "chargeCount": "Charges on the board: {{count}}.",
         "presetSelected": "Charge configuration: {{preset}}.",
         "equipotentialPlotted": "Equipotential line plotted.",
         "equipotentialsCleared": "Equipotential lines erased.",
@@ -81,9 +90,10 @@
         "fieldLinesCleared": "Drawn field lines cleared."
       },
       "detailStates": {
-        "voltmeterOnBoard": "Voltmeter on the board.",
+        "sensorReading": "Sensor {{number}}: {{reading}}.",
+        "voltmeterOnBoard": "Voltmeter on the board, reading {{value}}.",
         "voltmeterInToolbox": "Voltmeter in the toolbox.",
-        "measuringTapeOnBoard": "Measuring tape on the board.",
+        "measuringTapeOnBoard": "Measuring tape on the board, reading {{distance}}.",
         "measuringTapeInToolbox": "Measuring tape in the toolbox.",
         "voltageMapShown": "Voltage map shown.",
         "voltageMapHidden": "Voltage map hidden.",

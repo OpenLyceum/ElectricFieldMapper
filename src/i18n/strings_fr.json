@@ -34,6 +34,11 @@
     "seedAtProbe": "Ligne au voltmètre",
     "clearLines": "Effacer les lignes",
     "hint": "Glissez charges et capteurs de la boîte vers la zone et ramenez-les pour les retirer. Glissez le voltmètre ou le ruban à mesurer depuis Outils. Activez le tracé puis touchez la zone.",
+    "lineRefusals": {
+      "noNetCharge": "Aucune ligne tracée : la charge nette est nulle dans la zone.",
+      "onCharge": "Aucune ligne tracée : ce point est sur une charge.",
+      "zeroField": "Aucune ligne tracée : le champ est nul ici."
+    },
     "sensors": "Capteurs",
     "tools": "Outils",
     "voltmeter": "Voltmètre",
@@ -49,7 +54,7 @@
         "controlArea": "Glissez charges et capteurs de champ de la boîte vers la zone, ou ramenez-les pour les retirer. Glissez le voltmètre ou le ruban à mesurer depuis les outils. Changez les affichages et tracez des lignes.",
         "interactionHint": "Glissez une charge ou un capteur de la boîte vers la zone. Ramenez-le dans la boîte pour le retirer. Glissez le voltmètre ou le ruban à mesurer depuis Outils. Activez le tracé puis touchez la zone."
       },
-      "currentDetails": "{{chargeCount}} charges. {{sensorCount}} capteurs de champ électrique. {{voltmeterState}} {{measuringTapeState}} {{voltageMapState}} {{valuesState}} {{fieldLineCount}} lignes de champ tracées. {{equipotentialCount}} lignes équipotentielles.",
+      "currentDetails": "Charges : {{chargeCount}}. Capteurs de champ électrique : {{sensorCount}}.{{sensorReadings}} {{voltmeterState}} {{measuringTapeState}} {{voltageMapState}} {{valuesState}} Lignes de champ tracées : {{fieldLineCount}}. Lignes équipotentielles : {{equipotentialCount}}.",
       "controls": {
         "playArea": "Zone du champ. Quand le tracé est activé, touchez pour placer une ligne.",
         "positiveCharge": "Charge positive de un nanocoulomb",
@@ -63,6 +68,7 @@
         "moveVoltmeter": "Glissez ou utilisez les flèches pour mesurer le potentiel ailleurs. Ramenez-le dans les outils ou appuyez sur Suppr pour le ranger.",
         "takeVoltmeter": "Glissez vers la zone ou appuyez sur Entrée ou Espace pour utiliser le voltmètre.",
         "measuringTape": "Ruban à mesurer",
+        "measuringTapeTip": "Extrémité du ruban à mesurer",
         "takeMeasuringTape": "Glissez vers la zone ou appuyez sur Entrée ou Espace pour utiliser le ruban à mesurer. Glissez l’une ou l’autre extrémité. Appuyez sur Suppr pour le ranger.",
         "plotEquipotential": "Tracer l’équipotentielle passant par le réticule",
         "clearEquipotentials": "Effacer les équipotentielles",
@@ -73,7 +79,10 @@
       "responses": {
         "voltmeterReading": "Potentiel {{value}}",
         "fieldSensorReading": "Intensité {{strength}}, direction {{direction}}",
-        "chargeCount": "{{count}} charges dans la zone du champ.",
+        "fieldSensorZero": "Intensité nulle, aucune direction",
+        "fieldSensorOnCharge": "Aucune mesure du champ à l’intérieur d’une charge",
+        "measuringTapeReading": "Distance {{distance}}",
+        "chargeCount": "Charges dans la zone du champ : {{count}}.",
         "presetSelected": "Configuration de charges : {{preset}}.",
         "equipotentialPlotted": "Ligne équipotentielle tracée.",
         "equipotentialsCleared": "Lignes équipotentielles effacées.",
@@ -81,9 +90,10 @@
         "fieldLinesCleared": "Lignes de champ tracées effacées."
       },
       "detailStates": {
-        "voltmeterOnBoard": "Le voltmètre est dans la zone du champ.",
+        "sensorReading": "Capteur {{number}} : {{reading}}.",
+        "voltmeterOnBoard": "Le voltmètre est dans la zone du champ et indique {{value}}.",
         "voltmeterInToolbox": "Le voltmètre est dans la boîte à outils.",
-        "measuringTapeOnBoard": "Le ruban à mesurer est dans la zone du champ.",
+        "measuringTapeOnBoard": "Le ruban à mesurer est dans la zone du champ et indique {{distance}}.",
         "measuringTapeInToolbox": "Le ruban à mesurer est dans la boîte à outils.",
         "voltageMapShown": "La carte de tension est affichée.",
         "voltageMapHidden": "La carte de tension est masquée.",

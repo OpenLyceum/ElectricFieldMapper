@@ -1,6 +1,6 @@
-import { toFixed, type Vector2 } from "scenerystack/dot";
+import type { Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
-import { type ModelViewTransform2, StringUtils } from "scenerystack/phetcommon";
+import type { ModelViewTransform2 } from "scenerystack/phetcommon";
 import { Circle, KeyboardListener, Node, type NodeOptions, RichDragListener, Text } from "scenerystack/scenery";
 import { ArrowNode } from "scenerystack/scenery-phet";
 import { REMOVE_ITEM_HOTKEY_DATA } from "../../common/ElectricFieldMapperHotkeyData.js";
@@ -8,8 +8,7 @@ import ElectricFieldMapperColors from "../../ElectricFieldMapperColors.js";
 import { ELECTRIC_FIELD_SENSOR_NODE_SETTINGS, FIELD_SENSOR_VIEW_RADIUS } from "../../ElectricFieldMapperConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { ElectricFieldSensor, ExploreModel } from "../model/ExploreModel.js";
-import { electricField } from "../model/FieldPhysics.js";
-import { formatSignificant } from "./formatReadout.js";
+import { readField } from "./readings.js";
 
 /** Screen pixels of arrow per V/m, and the longest arrow drawn (near a charge the field grows without bound). */
 const ARROW_PIXELS_PER_VOLT_PER_METRE: number = ELECTRIC_FIELD_SENSOR_NODE_SETTINGS.ARROW_PIXELS_PER_VOLT_PER_METRE;
@@ -24,15 +23,24 @@ export function createFieldSensorDisk(options?: NodeOptions): Node {
   });
 }
 
+export type ElectricFieldSensorNodeCallbacks = {
+  /** A pointer drag ended; `dropped` is false when it was cancelled or interrupted instead of released. */
+  release: (sensor: ElectricFieldSensor, dropped: boolean) => void;
+  /** Delete or Backspace was pressed. */
+  remove: (sensor: ElectricFieldSensor) => void;
+};
+
 /** A draggable sensor that shows the local E vector as a red arrow with its magnitude and direction. */
 export class ElectricFieldSensorNode extends Node {
   public readonly dragListener: RichDragListener;
+  /** Announces the current reading to screen readers. */
+  public readonly announceReading: () => void;
 
   public constructor(
     sensor: ElectricFieldSensor,
     model: ExploreModel,
     mvt: ModelViewTransform2,
-    onDrop: (sensor: ElectricFieldSensor) => void,
+    callbacks: ElectricFieldSensorNodeCallbacks,
   ) {
     const strings = StringManager.getInstance();
     const a11y = strings.getExploreA11yStrings();
@@ -66,21 +74,15 @@ export class ElectricFieldSensorNode extends Node {
     const update = (): void => {
       const position = sensor.positionProperty.value;
       this.translation = mvt.modelToViewPosition(position);
-      const e = electricField(model.getSnapshot(), position);
-      const magnitude = Math.hypot(e.x, e.y);
+      const { field: e, magnitude, strengthText: strength, directionText } = readField(model, position);
+      strengthText.string = strength;
+      angleText.string = directionText;
       if (!Number.isFinite(magnitude)) {
-        // Inside a charge disk the point-charge field is undefined.
         arrow.visible = false;
-        strengthText.string = "–";
-        angleText.string = "–";
       } else {
         const length = Math.min(MAX_ARROW_LENGTH, ARROW_PIXELS_PER_VOLT_PER_METRE * magnitude);
         arrow.visible = length > 1;
         arrow.setTailAndTip(0, 0, (length * e.x) / (magnitude || 1), (length * e.y) / (magnitude || 1));
-        // Model y points down like the view; report the angle counterclockwise from +x as on paper.
-        const degrees = toFixed((Math.atan2(-e.y, e.x) * 180) / Math.PI, 1);
-        strengthText.string = `${formatSignificant(magnitude)} V/m`;
-        angleText.string = magnitude > 0 ? `${degrees}°` : "";
       }
       strengthText.centerX = 0;
       strengthText.bottom = -FIELD_SENSOR_VIEW_RADIUS - 2;
@@ -96,40 +98,36 @@ export class ElectricFieldSensorNode extends Node {
     };
     model.showValuesProperty.link(showLabels);
 
+    // Announce the reading once the sensor is released. (Changing PDOM content on every move would
+    // rebuild the focused element and interrupt a keyboard drag.)
+    this.announceReading = (): void => {
+      if (model.sensors.includes(sensor)) {
+        this.addAccessibleObjectResponse(readField(model, sensor.positionProperty.value).description);
+      }
+    };
     this.dragListener = new RichDragListener({
       positionProperty: sensor.positionProperty,
       transform: mvt,
-      dragListenerOptions: { applyOffset: false },
+      dragListenerOptions: {
+        applyOffset: false,
+        end: (event) => {
+          callbacks.release(sensor, event !== null);
+          this.announceReading();
+        },
+      },
       keyboardDragListenerOptions: {
         dragSpeed: 90,
         shiftDragSpeed: 30,
-        dragBoundsProperty: model.keyboardDragBoundsProperty,
-      },
-      end: (event) => {
-        if (event) {
-          onDrop(sensor);
-        }
+        mapPosition: (position) => model.settlePosition(position),
+        end: this.announceReading,
       },
     });
     this.addInputListener(this.dragListener);
-    // Announce the reading once the sensor is released. (Changing PDOM content on every move would
-    // rebuild the focused element and interrupt a keyboard drag.)
-    const announceReading = (pressed: boolean): void => {
-      if (!pressed) {
-        this.addAccessibleObjectResponse(
-          StringUtils.fillIn(a11y.responses.fieldSensorReadingStringProperty.value, {
-            strength: strengthText.string,
-            direction: angleText.string,
-          }),
-        );
-      }
-    };
-    this.dragListener.isPressedProperty.lazyLink(announceReading);
     const removeWithKeyboard = new KeyboardListener({
       keyStringProperties: REMOVE_ITEM_HOTKEY_DATA.keyStringProperties,
       fire: () => {
         this.interruptSubtreeInput();
-        model.removeSensor(sensor);
+        callbacks.remove(sensor);
       },
     });
     this.addInputListener(removeWithKeyboard);
@@ -138,7 +136,6 @@ export class ElectricFieldSensorNode extends Node {
       sensor.positionProperty.unlink(updatePosition);
       model.changeCountProperty.unlink(update);
       model.showValuesProperty.unlink(showLabels);
-      this.dragListener.isPressedProperty.unlink(announceReading);
       this.removeInputListener(this.dragListener);
       this.dragListener.dispose();
       this.removeInputListener(removeWithKeyboard);

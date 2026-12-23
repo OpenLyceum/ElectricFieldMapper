@@ -34,6 +34,11 @@
     "seedAtProbe": "Línea en el voltímetro",
     "clearLines": "Borrar líneas",
     "hint": "Arrastra cargas y sensores de la caja al tablero y devuélvelos para quitarlos. Arrastra el voltímetro o la cinta métrica desde Herramientas. Activa Tocar para dibujar y toca el tablero.",
+    "lineRefusals": {
+      "noNetCharge": "No se dibujó ninguna línea: no hay carga neta en el tablero.",
+      "onCharge": "No se dibujó ninguna línea: este punto está sobre una carga.",
+      "zeroField": "No se dibujó ninguna línea: el campo es cero aquí."
+    },
     "sensors": "Sensores",
     "tools": "Herramientas",
     "voltmeter": "Voltímetro",
@@ -49,7 +54,7 @@
         "controlArea": "Arrastra cargas y sensores de campo de la caja al tablero, o devuélvelos para quitarlos. Arrastra el voltímetro o la cinta métrica desde las herramientas. Cambia las capas y dibuja líneas.",
         "interactionHint": "Arrastra una carga o un sensor de la caja al tablero. Devuélvelo a la caja para quitarlo. Arrastra el voltímetro o la cinta métrica desde Herramientas. Activa Tocar para dibujar y toca el tablero."
       },
-      "currentDetails": "{{chargeCount}} cargas. {{sensorCount}} sensores de campo eléctrico. {{voltmeterState}} {{measuringTapeState}} {{voltageMapState}} {{valuesState}} {{fieldLineCount}} líneas de campo dibujadas. {{equipotentialCount}} líneas equipotenciales.",
+      "currentDetails": "Cargas: {{chargeCount}}. Sensores de campo eléctrico: {{sensorCount}}.{{sensorReadings}} {{voltmeterState}} {{measuringTapeState}} {{voltageMapState}} {{valuesState}} Líneas de campo dibujadas: {{fieldLineCount}}. Líneas equipotenciales: {{equipotentialCount}}.",
       "controls": {
         "playArea": "Tablero de campo. Al activar Tocar para dibujar, toca para colocar una línea de campo.",
         "positiveCharge": "Carga positiva de un nanoculombio",
@@ -63,6 +68,7 @@
         "moveVoltmeter": "Arrastra o usa las flechas para medir el potencial en otro punto. Devuélvelo a las herramientas o pulsa Supr para guardarlo.",
         "takeVoltmeter": "Arrastra al tablero o pulsa Intro o Espacio para usar el voltímetro.",
         "measuringTape": "Cinta métrica",
+        "measuringTapeTip": "Extremo de la cinta métrica",
         "takeMeasuringTape": "Arrastra al tablero o pulsa Intro o Espacio para usar la cinta métrica. Arrastra cualquiera de los extremos. Pulsa Supr para guardarla.",
         "plotEquipotential": "Trazar la equipotencial que pasa por la mira",
         "clearEquipotentials": "Borrar las equipotenciales",
@@ -73,7 +79,10 @@
       "responses": {
         "voltmeterReading": "Potencial {{value}}",
         "fieldSensorReading": "Intensidad {{strength}}, dirección {{direction}}",
-        "chargeCount": "{{count}} cargas en el tablero.",
+        "fieldSensorZero": "Intensidad cero, sin dirección",
+        "fieldSensorOnCharge": "No hay lectura del campo dentro de una carga",
+        "measuringTapeReading": "Distancia {{distance}}",
+        "chargeCount": "Cargas en el tablero: {{count}}.",
         "presetSelected": "Configuración de cargas: {{preset}}.",
         "equipotentialPlotted": "Línea equipotencial trazada.",
         "equipotentialsCleared": "Líneas equipotenciales borradas.",
@@ -81,9 +90,10 @@
         "fieldLinesCleared": "Líneas de campo dibujadas borradas."
       },
       "detailStates": {
-        "voltmeterOnBoard": "El voltímetro está en el tablero.",
+        "sensorReading": "Sensor {{number}}: {{reading}}.",
+        "voltmeterOnBoard": "El voltímetro está en el tablero y marca {{value}}.",
         "voltmeterInToolbox": "El voltímetro está en la caja de herramientas.",
-        "measuringTapeOnBoard": "La cinta métrica está en el tablero.",
+        "measuringTapeOnBoard": "La cinta métrica está en el tablero y marca {{distance}}.",
         "measuringTapeInToolbox": "La cinta métrica está en la caja de herramientas.",
         "voltageMapShown": "El mapa de voltaje está visible.",
         "voltageMapHidden": "El mapa de voltaje está oculto.",

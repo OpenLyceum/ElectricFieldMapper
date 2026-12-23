@@ -136,6 +136,21 @@ export const EXPLORE_MODEL_SETTINGS = {
   KEYBOARD_DRAG_MARGIN: 0.18,
   /** Lines per nanocoulomb default (lines/nC). */
   LINES_PER_NANOCOULOMB_DEFAULT: 12,
+  /** First place tried for a keyboard-added charge, for both coordinates (m). */
+  PLACEMENT_START: -0.6,
+  /** X stagger between the places tried for keyboard-added items (m). */
+  PLACEMENT_X_STEP: 0.35,
+  /** Y stagger between the places tried for keyboard-added items (m). */
+  PLACEMENT_Y_STEP: 0.2,
+  /** Modulus wrapping the Y stagger cycle (count). */
+  PLACEMENT_Y_CYCLE: 4,
+  /** Staggered places tried before searching the whole board (count). */
+  PLACEMENT_STAGGER_COUNT: 10,
+  /** Offset of sensor places from charge places (m). */
+  SENSOR_PLACEMENT_OFFSET_X: 0.2,
+  SENSOR_PLACEMENT_OFFSET_Y: 1,
+  /** Smallest distance between a keyboard-added item and the charges and sensors already out: two charge radii (m). */
+  PLACEMENT_CLEARANCE: 0.3,
 } as const;
 
 /** Settings for explore/model/FieldPhysics.ts. */
@@ -240,16 +255,16 @@ export const ELECTRIC_FIELD_SENSOR_NODE_SETTINGS = {
 
 /** Settings for explore/view/ExploreScreenView.ts. */
 export const EXPLORE_SCREEN_VIEW_SETTINGS = {
-  /** Cap on keyboard-placed charge/sensor x (m). */
-  NEXT_POSITION_X: 2.8,
-  /** X stagger per keyboard-placed item (m per count). */
-  NEXT_POSITION_X_FACTOR: 0.35,
-  /** Y stagger per keyboard-placed item (m per count). */
-  NEXT_POSITION_Y_FACTOR: 0.2,
-  /** Modulus wrapping the Y stagger cycle (count). */
-  NEXT_POSITION_Y_CYCLE: 4,
-  /** Sensor offset from a newly placed charge (m). */
-  SENSOR_X_OFFSET: 0.2,
+  /** Keyboard drag speeds of the measuring tape ends (px/s), as in MeasuringTapeNode. */
+  TAPE_KEYBOARD_DRAG_SPEED: 600,
+  TAPE_SHIFT_KEYBOARD_DRAG_SPEED: 150,
+  /** Narrowest line wrap of the instructions (px). */
+  HINT_MIN_LINE_WRAP: 200,
+  /** Margins of the backing behind the instructions (px). */
+  HINT_X_MARGIN: 6,
+  HINT_Y_MARGIN: 4,
+  /** Opacity of the backing behind the instructions (dimensionless). */
+  HINT_BACKGROUND_OPACITY: 0.85,
   CONSTRUCTOR_TOP_OFFSET: 6, // px
   CONSTRUCTOR_BOTTOM_OFFSET: 4, // px
 
@@ -410,6 +425,8 @@ export const ARROW_DISPLAY_SETTINGS = {
 export const FORMAT_READOUT_SETTINGS = {
   /** Default digits (digits). */
   DEFAULT_DIGITS: 3,
+  /** Fields weaker than this would read 0.000 V/m; they are reported as zero, without a direction (V/m). */
+  ZERO_FIELD_MAGNITUDE: 5e-4,
 } as const;
 
 /** Settings for preferences/ElectricFieldMapperPreferencesNode.ts. */

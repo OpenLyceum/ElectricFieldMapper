@@ -19,7 +19,18 @@ import {
   GRID_SPACING_M,
 } from "../../ElectricFieldMapperConstants.js";
 import electricFieldMapperQueryParameters from "../../preferences/electricFieldMapperQueryParameters.js";
-import { CHARGE_RADIUS, combineCoincidentCharges, type FieldBounds, type Point } from "./FieldPhysics.js";
+import {
+  CHARGE_RADIUS,
+  combineCoincidentCharges,
+  type FieldBounds,
+  type Point,
+  traceEquipotential,
+  traceFieldLine,
+} from "./FieldPhysics.js";
+
+/** Why a requested field line or equipotential cannot be drawn. */
+export type LineRefusal = "noNetCharge" | "onCharge" | "zeroField";
+export type LineResult = "added" | LineRefusal;
 
 /** Opening checkbox and configuration state. Omitted fields use the page query parameters. */
 export type ExploreLaunchOptions = {
@@ -96,6 +107,8 @@ export class ExploreModel implements TModel {
   public readonly charges: ObservableArray<PointCharge> = createObservableArray<PointCharge>();
   public readonly sensors: ObservableArray<ElectricFieldSensor> = createObservableArray<ElectricFieldSensor>();
   public readonly changeCountProperty = new NumberProperty(0);
+  /** Increments whenever a field sensor is added, moved, or removed. */
+  public readonly sensorChangeCountProperty = new NumberProperty(0);
   public readonly showVectorsProperty: BooleanProperty;
   public readonly showLinesProperty: BooleanProperty;
   public readonly showVoltageProperty: BooleanProperty;
@@ -128,6 +141,10 @@ export class ExploreModel implements TModel {
   public readonly fieldBoundsProperty = new Property<Bounds2>(
     new Bounds2(FIELD_BOUNDS.minX, FIELD_BOUNDS.minY, FIELD_BOUNDS.maxX, FIELD_BOUNDS.maxY),
   );
+  /** The part of the field hidden behind the control panel (model metres), set by the view. */
+  public readonly controlsBoundsProperty = new Property<Bounds2 | null>(null);
+  /** Why the latest line request was refused, until the board or the voltmeter next changes. */
+  public readonly lineRefusalProperty = new Property<LineRefusal | null>(null);
   /**
    * Keyboard drags stay on the field (keyboard users remove items with Delete), so a keyboard drag
    * never needs clamping when it ends. Pointer drags may leave the field to reach the toolboxes.
@@ -165,11 +182,16 @@ export class ExploreModel implements TModel {
         this.applyPreset(preset);
       }
     });
+    const clearRefusal = (): void => {
+      this.lineRefusalProperty.value = null;
+    };
+    this.voltmeterPositionProperty.lazyLink(clearRefusal);
+    this.voltmeterActiveProperty.lazyLink(clearRefusal);
     this.snapToGridProperty.lazyLink((snap) => {
       if (snap) {
         for (const charge of this.charges) {
           const position = charge.positionProperty.value;
-          const snapped = this.snapPosition(position);
+          const snapped = this.settlePosition(position, undefined, true);
           if (snapped.x !== position.x || snapped.y !== position.y) {
             charge.positionProperty.value = snapped;
           }
@@ -180,6 +202,7 @@ export class ExploreModel implements TModel {
   }
 
   public notifyChanged(): void {
+    this.lineRefusalProperty.value = null;
     this.changeCountProperty.value++;
   }
 
@@ -226,6 +249,100 @@ export class ExploreModel implements TModel {
     return new Vector2(snap(point.x, bounds.minX, bounds.maxX), snap(point.y, bounds.minY, bounds.maxY));
   }
 
+  /**
+   * Moves a point that lies behind the control panel to the nearest free place beside or below it. `step`
+   * rounds that place outward to a grid; `offset` tests a second point carried along with the first.
+   */
+  private clearOfControls(point: Vector2, step = 0, offset: Vector2 = Vector2.ZERO): Vector2 {
+    const covered = this.controlsBoundsProperty.value?.dilated(KEYBOARD_DRAG_MARGIN);
+    const p = point.plus(offset);
+    if (!covered || p.x <= covered.minX || p.x >= covered.maxX || p.y <= covered.minY || p.y >= covered.maxY) {
+      return point;
+    }
+    const left = step > 0 ? Math.floor(covered.minX / step) * step : covered.minX;
+    const below = step > 0 ? Math.ceil(covered.maxY / step) * step : covered.maxY;
+    const hasRoomBelow = below + KEYBOARD_DRAG_MARGIN <= this.fieldBoundsProperty.value.maxY;
+    return hasRoomBelow && below - p.y < p.x - left
+      ? new Vector2(point.x, below - offset.y)
+      : new Vector2(left - offset.x, point.y);
+  }
+
+  /** The nearest place an item may rest: `margin` inside the field, clear of the control panel, optionally on the grid. */
+  public settlePosition(point: Vector2, margin: number = KEYBOARD_DRAG_MARGIN, snap = false): Vector2 {
+    const settled = this.clearOfControls(this.fieldBoundsProperty.value.eroded(margin).closestPointTo(point));
+    return snap ? this.clearOfControls(this.snapPosition(settled), GRID_SPACING_M) : settled;
+  }
+
+  /**
+   * Where a charge or sensor added from the keyboard should appear: the first place tried, after snapping,
+   * that is clear of every charge and sensor, or the emptiest one on a completely crowded board.
+   */
+  public findOpenPosition(kind: "charge" | "sensor"): Vector2 {
+    const settings = EXPLORE_MODEL_SETTINGS;
+    const isSensor = kind === "sensor";
+    const candidates: Vector2[] = [];
+    for (let i = 0; i < settings.PLACEMENT_STAGGER_COUNT; i++) {
+      candidates.push(
+        new Vector2(
+          settings.PLACEMENT_START +
+            settings.PLACEMENT_X_STEP * i +
+            (isSensor ? settings.SENSOR_PLACEMENT_OFFSET_X : 0),
+          settings.PLACEMENT_START +
+            settings.PLACEMENT_Y_STEP * (i % settings.PLACEMENT_Y_CYCLE) +
+            (isSensor ? settings.SENSOR_PLACEMENT_OFFSET_Y : 0),
+        ),
+      );
+    }
+    const bounds = this.keyboardDragBoundsProperty.value;
+    for (let y = bounds.minY; y <= bounds.maxY; y += GRID_SPACING_M) {
+      for (let x = bounds.minX; x <= bounds.maxX; x += GRID_SPACING_M) {
+        candidates.push(new Vector2(x, y));
+      }
+    }
+    const occupied = [...this.charges, ...this.sensors].map((item) => item.positionProperty.value);
+    let best = Vector2.ZERO;
+    let bestClearance = -1;
+    for (const candidate of candidates) {
+      const position = this.settlePosition(candidate, KEYBOARD_DRAG_MARGIN, !isSensor && this.snapToGridProperty.value);
+      const clearance = Math.min(...occupied.map((other) => other.distance(position)));
+      if (clearance >= settings.PLACEMENT_CLEARANCE) {
+        return position;
+      }
+      if (clearance > bestClearance) {
+        best = position;
+        bestClearance = clearance;
+      }
+    }
+    return best;
+  }
+
+  /** Limits a move of the tape base so that both ends stay on the field together, keeping the tape's length. */
+  public fitMeasuringTapeBase(proposedBase: Vector2): Vector2 {
+    const field = this.fieldBoundsProperty.value;
+    const offset = this.measuringTapeTipPositionProperty.value.minus(this.measuringTapeBasePositionProperty.value);
+    const range = field.intersection(field.shifted(offset.negated()));
+    const base = this.clearOfControls(range.closestPointTo(proposedBase));
+    return range.closestPointTo(this.clearOfControls(base, 0, offset));
+  }
+
+  /** Moves a released tape off the control panel: the whole tape for its base, or just the tip. */
+  public settleMeasuringTape(end: "base" | "tip"): void {
+    const base = this.measuringTapeBasePositionProperty.value;
+    const tip = this.measuringTapeTipPositionProperty.value;
+    if (end === "tip") {
+      const settledTip = this.clearOfControls(tip);
+      if (!settledTip.equals(tip)) {
+        this.measuringTapeTipPositionProperty.value = settledTip;
+      }
+      return;
+    }
+    const settledBase = this.fitMeasuringTapeBase(base);
+    if (!settledBase.equals(base)) {
+      this.measuringTapeBasePositionProperty.value = settledBase;
+      this.measuringTapeTipPositionProperty.value = settledBase.plus(tip.minus(base));
+    }
+  }
+
   /** Brings items back into view after the field shrinks, without counting as a user edit. */
   public keepItemsInField(): void {
     const bounds = this.fieldBoundsProperty.value.eroded(KEYBOARD_DRAG_MARGIN);
@@ -233,8 +350,9 @@ export class ExploreModel implements TModel {
       return;
     }
     const constrain = (property: Vector2Property): void => {
-      if (!bounds.containsPoint(property.value)) {
-        property.value = bounds.closestPointTo(property.value);
+      const settled = this.settlePosition(property.value);
+      if (!settled.equals(property.value)) {
+        property.value = settled;
       }
     };
     this.movingProgrammatically = true;
@@ -311,21 +429,53 @@ export class ExploreModel implements TModel {
 
   public addSensor(point: Point): ElectricFieldSensor {
     const sensor = new ElectricFieldSensor(point);
+    const notifySensorChanged = (): void => {
+      this.sensorChangeCountProperty.value++;
+    };
+    sensor.positionProperty.lazyLink(notifySensorChanged);
     this.sensors.push(sensor);
+    notifySensorChanged();
     return sensor;
   }
 
   public removeSensor(sensor: ElectricFieldSensor): void {
     this.sensors.remove(sensor);
     sensor.dispose();
+    this.sensorChangeCountProperty.value++;
   }
 
-  public addSeed(point: Point): void {
-    if (this.charges.length === 0) {
-      return;
+  /** True when some visible charge is not cancelled by another at the same place. */
+  public hasNetCharge(): boolean {
+    return this.getSnapshot().length > 0;
+  }
+
+  /** Stores a seed only if the line it would draw exists; otherwise records and returns the reason. */
+  private addLineSeed(seeds: Point[], point: Point, trace: typeof traceFieldLine): LineResult {
+    const charges = this.getSnapshot();
+    let refusal: LineRefusal | null = null;
+    if (charges.length === 0) {
+      refusal = "noNetCharge";
+    } else if (this.isNearCharge(point)) {
+      refusal = "onCharge";
+    } else if (trace(charges, point, this.fieldBoundsProperty.value).length < 2) {
+      refusal = "zeroField";
     }
-    this.seedPoints.push(point);
+    if (refusal) {
+      this.lineRefusalProperty.value = refusal;
+      return refusal;
+    }
+    seeds.push({ x: point.x, y: point.y });
     this.notifyChanged();
+    return "added";
+  }
+
+  /** Adds a hand-drawn field line through a point, showing field lines so that the new one is visible. */
+  public addSeed(point: Point): LineResult {
+    const result = this.addLineSeed(this.seedPoints, point, traceFieldLine);
+    if (result === "added") {
+      this.showLinesProperty.value = true;
+    }
+    return result;
   }
 
   public clearSeeds(): void {
@@ -333,14 +483,9 @@ export class ExploreModel implements TModel {
     this.notifyChanged();
   }
 
-  /** Records an equipotential through the voltmeter crosshair, outside charge disks. */
-  public addEquipotentialAtVoltmeter(): void {
-    const p = this.voltmeterPositionProperty.value;
-    if (this.charges.length === 0 || this.isNearCharge(p)) {
-      return;
-    }
-    this.equipotentialSeeds.push({ x: p.x, y: p.y });
-    this.notifyChanged();
+  /** Records an equipotential through the voltmeter crosshair, where one can be drawn. */
+  public addEquipotentialAtVoltmeter(): LineResult {
+    return this.addLineSeed(this.equipotentialSeeds, this.voltmeterPositionProperty.value, traceEquipotential);
   }
 
   public clearEquipotentials(): void {

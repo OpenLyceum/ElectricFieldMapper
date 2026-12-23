@@ -22,8 +22,9 @@ import { VOLTMETER_CROSSHAIR_RADIUS, VOLTMETER_NODE_SETTINGS } from "../../Elect
 import { StringManager } from "../../i18n/StringManager.js";
 import type { ExploreModel } from "../model/ExploreModel.js";
 import { electricPotential, potentialSaturation } from "../model/FieldPhysics.js";
-import { formatSignificant } from "./formatReadout.js";
+import { lineRefusalStringProperty } from "./lineStrings.js";
 import { potentialCSS } from "./potentialColor.js";
+import { readVoltmeter } from "./readings.js";
 
 const R = VOLTMETER_CROSSHAIR_RADIUS;
 const BODY_WIDTH: number = VOLTMETER_NODE_SETTINGS.BODY_WIDTH;
@@ -132,6 +133,13 @@ export function createVoltmeterIcon(options?: NodeOptions): Node {
   return new Node({ children: [node, body], ...options });
 }
 
+export type VoltmeterNodeCallbacks = {
+  /** A pointer drag ended; `dropped` is false when it was cancelled or interrupted instead of released. */
+  release: (dropped: boolean) => void;
+  /** Delete or Backspace was pressed. */
+  remove: () => void;
+};
+
 /**
  * Draggable electric potential sensor. The crosshair ring is tinted with the voltage-map colour,
  * the readout shows V at the crosshair, and the buttons plot or erase equipotential lines.
@@ -143,8 +151,10 @@ export class VoltmeterNode extends Node {
    * inside it, so keys pressed on a focused button never start a keyboard drag of the voltmeter.
    */
   public readonly dragHandle: Node;
+  /** Announces the current reading to screen readers. */
+  public readonly announceReading: () => void;
 
-  public constructor(model: ExploreModel, mvt: ModelViewTransform2, onDrop: () => void) {
+  public constructor(model: ExploreModel, mvt: ModelViewTransform2, callbacks: VoltmeterNodeCallbacks) {
     const strings = StringManager.getInstance();
     const a11y = strings.getExploreA11yStrings();
     const ui = strings.getUiStrings();
@@ -199,8 +209,10 @@ export class VoltmeterNode extends Node {
       yMargin: VOLTMETER_NODE_SETTINGS.PLOT_BUTTON_Y_MARGIN,
       accessibleName: a11y.controls.plotEquipotentialStringProperty,
       listener: () => {
-        model.addEquipotentialAtVoltmeter();
-        plotButton.addAccessibleContextResponse(a11y.responses.equipotentialPlottedStringProperty);
+        const result = model.addEquipotentialAtVoltmeter();
+        plotButton.addAccessibleContextResponse(
+          result === "added" ? a11y.responses.equipotentialPlottedStringProperty : lineRefusalStringProperty(result),
+        );
       },
     });
     const buttons = new HBox({ spacing: VOLTMETER_NODE_SETTINGS.BUTTONS_SPACING, children: [clearButton, plotButton] });
@@ -218,7 +230,7 @@ export class VoltmeterNode extends Node {
       this.translation = mvt.modelToViewPosition(position);
       const charges = model.getSnapshot();
       const potential = electricPotential(charges, position);
-      readout.string = `${formatSignificant(potential)} V`;
+      readout.string = readVoltmeter(model);
       readout.center = readoutBackground.center;
       const saturation = potentialSaturation(
         asVoltageScale(model.voltageScaleProperty.value),
@@ -226,7 +238,7 @@ export class VoltmeterNode extends Node {
         model.fieldBoundsProperty.value,
       );
       ring.fill = potentialCSS(potential, 0.5, saturation);
-      plotButton.enabled = model.charges.length > 0;
+      plotButton.enabled = charges.length > 0;
     };
     model.voltmeterPositionProperty.link(update);
     model.changeCountProperty.lazyLink(update);
@@ -236,40 +248,38 @@ export class VoltmeterNode extends Node {
     ElectricFieldMapperColors.potentialPositiveColorProperty.lazyLink(update);
     ElectricFieldMapperColors.potentialNegativeColorProperty.lazyLink(update);
 
+    // Announce the reading once released; changing PDOM content mid-drag would interrupt a keyboard drag.
+    this.announceReading = (): void => {
+      if (model.voltmeterActiveProperty.value) {
+        dragHandle.addAccessibleObjectResponse(
+          StringUtils.fillIn(a11y.responses.voltmeterReadingStringProperty.value, { value: readVoltmeter(model) }),
+        );
+      }
+    };
     this.dragListener = new RichDragListener({
       positionProperty: model.voltmeterPositionProperty,
       transform: mvt,
       // Grabbing the body keeps the crosshair offset rather than snapping it to the pointer. The offset
       // is measured on this whole node, which carries the translation, not on the inner handle.
-      dragListenerOptions: { targetNode: this },
+      dragListenerOptions: {
+        targetNode: this,
+        end: (event) => {
+          callbacks.release(event !== null);
+          this.announceReading();
+        },
+      },
       keyboardDragListenerOptions: {
         dragSpeed: 90,
         shiftDragSpeed: 30,
-        dragBoundsProperty: model.keyboardDragBoundsProperty,
-      },
-      end: (event) => {
-        if (event) {
-          onDrop();
-        }
+        mapPosition: (position) => model.settlePosition(position),
+        end: this.announceReading,
       },
     });
     dragHandle.addInputListener(this.dragListener);
-    // Announce the reading once released; changing PDOM content mid-drag would interrupt a keyboard drag.
-    this.dragListener.isPressedProperty.lazyLink((pressed) => {
-      if (!pressed) {
-        dragHandle.addAccessibleObjectResponse(
-          StringUtils.fillIn(a11y.responses.voltmeterReadingStringProperty.value, {
-            value: readout.string,
-          }),
-        );
-      }
-    });
     dragHandle.addInputListener(
       new KeyboardListener({
         keyStringProperties: REMOVE_ITEM_HOTKEY_DATA.keyStringProperties,
-        fire: () => {
-          model.voltmeterActiveProperty.value = false;
-        },
+        fire: callbacks.remove,
       }),
     );
     model.voltmeterActiveProperty.link((active) => {

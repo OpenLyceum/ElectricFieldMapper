@@ -12,6 +12,13 @@ import type { ExploreModel, PointCharge } from "../model/ExploreModel.js";
 const KEYBOARD_DRAG_DELTA: number = CHARGE_NODE_SETTINGS.KEYBOARD_DRAG_DELTA;
 const SHIFT_KEYBOARD_DRAG_DELTA: number = CHARGE_NODE_SETTINGS.SHIFT_KEYBOARD_DRAG_DELTA;
 
+export type ChargeNodeCallbacks = {
+  /** A pointer drag ended; `dropped` is false when it was cancelled or interrupted instead of released. */
+  release: (charge: PointCharge, dropped: boolean) => void;
+  /** Delete or Backspace was pressed. */
+  remove: (charge: PointCharge) => void;
+};
+
 export class ChargeNode extends Node {
   public readonly dragListener: RichDragListener;
 
@@ -19,7 +26,7 @@ export class ChargeNode extends Node {
     charge: PointCharge,
     model: ExploreModel,
     mvt: ModelViewTransform2,
-    onDrop: (charge: PointCharge) => void,
+    callbacks: ChargeNodeCallbacks,
   ) {
     const a11y = StringManager.getInstance().getExploreA11yStrings();
     super({
@@ -45,20 +52,13 @@ export class ChargeNode extends Node {
       dragListenerOptions: {
         applyOffset: false,
         mapPosition: (position) => (model.snapToGridProperty.value ? model.snapPosition(position) : position),
-        end: (event) => {
-          if (event) {
-            onDrop(charge);
-          }
-        },
+        end: (event) => callbacks.release(charge, event !== null),
       },
       keyboardDragListenerOptions: {
         dragDelta: KEYBOARD_DRAG_DELTA,
         shiftDragDelta: SHIFT_KEYBOARD_DRAG_DELTA,
         // A custom mapping must apply the bounds itself: mapPosition replaces dragBoundsProperty.
-        mapPosition: (position) => {
-          const bounded = model.keyboardDragBoundsProperty.value.closestPointTo(position);
-          return model.snapToGridProperty.value ? model.snapPosition(bounded) : bounded;
-        },
+        mapPosition: (position) => model.settlePosition(position, undefined, model.snapToGridProperty.value),
       },
     });
     // Each snapped key press advances one whole grid square, including with Shift held.
@@ -73,7 +73,7 @@ export class ChargeNode extends Node {
       keyStringProperties: REMOVE_ITEM_HOTKEY_DATA.keyStringProperties,
       fire: () => {
         this.interruptSubtreeInput();
-        model.removeCharge(charge);
+        callbacks.remove(charge);
       },
     });
     this.addInputListener(removeWithKeyboard);

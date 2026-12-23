@@ -1,5 +1,5 @@
-import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
-import { type Bounds2, Vector2, type Vector2Property } from "scenerystack/dot";
+import { DerivedProperty, Multilink, type TReadOnlyProperty } from "scenerystack/axon";
+import { Vector2, type Vector2Property } from "scenerystack/dot";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
 import { ModelViewTransform2, StringUtils } from "scenerystack/phetcommon";
 import {
@@ -10,10 +10,17 @@ import {
   PressListener,
   type PressListenerEvent,
   Rectangle,
+  RichText,
   Text,
   VBox,
 } from "scenerystack/scenery";
-import { InfoButton, MeasuringTapeNode, type MeasuringTapeUnits, ResetAllButton } from "scenerystack/scenery-phet";
+import {
+  BackgroundNode,
+  InfoButton,
+  MeasuringTapeNode,
+  type MeasuringTapeUnits,
+  ResetAllButton,
+} from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
 import { Checkbox, ComboBox, RectangularPushButton } from "scenerystack/sun";
 import { Utterance } from "scenerystack/utterance-queue";
@@ -34,9 +41,7 @@ import {
   CHARGE_TOOLBOX_ICON_INSET,
   CHARGE_TOOLBOX_ICON_Y,
   CHARGE_TOOLBOX_WIDTH,
-  EXPLORE_MODEL_SETTINGS,
   EXPLORE_SCREEN_VIEW_SETTINGS,
-  GRID_SPACING_M,
   INFO_BUTTON_POINTER_AREA_DILATION,
   INFO_BUTTON_SCALE,
   INFO_RESET_BUTTON_SPACING,
@@ -47,6 +52,7 @@ import {
   type ElectricFieldSensor,
   ENLARGED_FIELD_BOUNDS,
   type ExploreModel,
+  type LineResult,
   type PointCharge,
 } from "../model/ExploreModel.js";
 import { ChargeNode } from "./ChargeNode.js";
@@ -55,6 +61,8 @@ import { ExploreScreenSummaryContent } from "./ExploreScreenSummaryContent.js";
 import { FieldCanvasNode } from "./FieldCanvasNode.js";
 import { FieldLinesInfoDialog } from "./FieldLinesInfoDialog.js";
 import { GridScaleNode } from "./GridScaleNode.js";
+import { lineRefusalStringProperty } from "./lineStrings.js";
+import { readMeasuringTape } from "./readings.js";
 import { createVoltmeterIcon, VoltmeterNode } from "./VoltmeterNode.js";
 
 export type ExploreScreenViewOptions = ScreenViewOptions;
@@ -66,18 +74,10 @@ const ORIGIN_VIEW_POSITION = new Vector2(
 );
 const VIEW_PIXELS_PER_METRE: number = EXPLORE_SCREEN_VIEW_SETTINGS.VIEW_PIXELS_PER_METRE;
 
-/**
- * Moves a released item back inside the visible field, `margin` metres from its edges. Only assigns
- * when the position actually changes: a drag can end while its position is still notifying listeners.
- */
-function clampToBoard(positionProperty: Vector2Property, fieldBounds: Bounds2, margin: number): void {
-  const p = positionProperty.value;
-  const clamped = new Vector2(
-    Math.max(fieldBounds.minX + margin, Math.min(fieldBounds.maxX - margin, p.x)),
-    Math.max(fieldBounds.minY + margin, Math.min(fieldBounds.maxY - margin, p.y)),
-  );
-  if (!clamped.equals(p)) {
-    positionProperty.value = clamped;
+/** Assigns only a different position: a drag can end while its position is still notifying listeners. */
+function moveTo(positionProperty: Vector2Property, position: Vector2): void {
+  if (!position.equals(positionProperty.value)) {
+    positionProperty.value = position;
   }
 }
 
@@ -105,15 +105,19 @@ export class ExploreScreenView extends ScreenView {
       ORIGIN_VIEW_POSITION,
       VIEW_PIXELS_PER_METRE,
     );
+    const announceFieldLine = (result: LineResult): void => {
+      this.addAccessibleContextResponse(
+        result === "added" ? a11y.responses.fieldLineDrawnStringProperty : lineRefusalStringProperty(result),
+      );
+    };
     const boardPress = new PressListener({
       press: (event) => {
         if (!model.drawModeProperty.value) {
           return;
         }
         const p = mvt.viewToModelPosition(this.globalToLocalPoint(event.pointer.point));
-        if (model.fieldBoundsProperty.value.containsPoint(p) && !model.isNearCharge(p)) {
-          model.addSeed(p);
-          this.addAccessibleContextResponse(a11y.responses.fieldLineDrawnStringProperty);
+        if (model.fieldBoundsProperty.value.containsPoint(p)) {
+          announceFieldLine(model.addSeed(p));
         }
       },
     });
@@ -121,6 +125,35 @@ export class ExploreScreenView extends ScreenView {
     this.addChild(board);
     this.addChild(new FieldCanvasNode(model, mvt));
     this.addChild(new GridScaleNode(model, mvt));
+
+    // Instructions, replaced for a moment by the reason when a line cannot be drawn. They wrap beside the
+    // panel, on a light backing so that field lines do not cross the words, and lie beneath the movable items.
+    const hintStringProperty = new DerivedProperty(
+      [
+        model.lineRefusalProperty,
+        ui.hintStringProperty,
+        ui.lineRefusals.noNetChargeStringProperty,
+        ui.lineRefusals.onChargeStringProperty,
+        ui.lineRefusals.zeroFieldStringProperty,
+      ],
+      (refusal, instructions, noNetCharge, onCharge, zeroField) =>
+        refusal === null ? instructions : { noNetCharge, onCharge, zeroField }[refusal],
+    );
+    const hintText = new RichText(hintStringProperty, {
+      font: "14px sans-serif",
+      fill: ElectricFieldMapperColors.textColorProperty,
+    });
+    const hint = new BackgroundNode(hintText, {
+      xMargin: EXPLORE_SCREEN_VIEW_SETTINGS.HINT_X_MARGIN,
+      yMargin: EXPLORE_SCREEN_VIEW_SETTINGS.HINT_Y_MARGIN,
+      rectangleOptions: {
+        fill: ElectricFieldMapperColors.playAreaColorProperty,
+        opacity: EXPLORE_SCREEN_VIEW_SETTINGS.HINT_BACKGROUND_OPACITY,
+        cornerRadius: EXPLORE_SCREEN_VIEW_SETTINGS.CONSTRUCTOR_CORNER_RADIUS,
+      },
+      pickable: false,
+    });
+    this.addChild(hint);
 
     // Both boxes are created below; drop handlers only run after construction.
     let chargeBox: Node | null = null;
@@ -132,23 +165,28 @@ export class ExploreScreenView extends ScreenView {
     // ── Charges ────────────────────────────────────────────────────────────────
     const chargeLayer = new Node();
     const chargeNodes = new Map<PointCharge, ChargeNode>();
-    const finishChargeDrag = (charge: PointCharge): void => {
-      if (isOver(chargeBox, charge.positionProperty.value)) {
+    const finishChargeDrag = (charge: PointCharge, dropped: boolean): void => {
+      // Removing a charge also interrupts its drag.
+      if (!model.charges.includes(charge)) {
+        return;
+      }
+      if (dropped && isOver(chargeBox, charge.positionProperty.value)) {
         model.removeCharge(charge);
         return;
       }
       // Charges follow the pointer into the toolbox, but settle inside the field when released elsewhere.
-      const margin = model.snapToGridProperty.value ? GRID_SPACING_M : EXPLORE_MODEL_SETTINGS.KEYBOARD_DRAG_MARGIN;
-      clampToBoard(charge.positionProperty, model.fieldBoundsProperty.value, margin);
-      if (model.snapToGridProperty.value) {
-        const snapped = model.snapPosition(charge.positionProperty.value);
-        if (!snapped.equals(charge.positionProperty.value)) {
-          charge.positionProperty.value = snapped;
-        }
-      }
+      moveTo(
+        charge.positionProperty,
+        model.settlePosition(charge.positionProperty.value, undefined, model.snapToGridProperty.value),
+      );
+    };
+    // After removal from the keyboard, focus goes to the toolbox item that would add another.
+    const deleteCharge = (charge: PointCharge): void => {
+      model.removeCharge(charge);
+      (charge.q > 0 ? positiveItem : negativeItem).focus();
     };
     const addChargeNode = (charge: PointCharge): void => {
-      const node = new ChargeNode(charge, model, mvt, finishChargeDrag);
+      const node = new ChargeNode(charge, model, mvt, { release: finishChargeDrag, remove: deleteCharge });
       chargeNodes.set(charge, node);
       chargeLayer.addChild(node);
     };
@@ -168,19 +206,28 @@ export class ExploreScreenView extends ScreenView {
     // ── Electric field sensors ─────────────────────────────────────────────────
     const sensorLayer = new Node();
     const sensorNodes = new Map<ElectricFieldSensor, ElectricFieldSensorNode>();
-    const finishSensorDrag = (sensor: ElectricFieldSensor): void => {
-      if (isOver(chargeBox, sensor.positionProperty.value)) {
+    const finishSensorDrag = (sensor: ElectricFieldSensor, dropped: boolean): void => {
+      if (!model.sensors.includes(sensor)) {
+        return;
+      }
+      if (dropped && isOver(chargeBox, sensor.positionProperty.value)) {
         model.removeSensor(sensor);
         return;
       }
-      clampToBoard(
+      moveTo(
         sensor.positionProperty,
-        model.fieldBoundsProperty.value,
-        EXPLORE_SCREEN_VIEW_SETTINGS.FINISH_SENSOR_DRAG_MARGIN,
+        model.settlePosition(sensor.positionProperty.value, EXPLORE_SCREEN_VIEW_SETTINGS.FINISH_SENSOR_DRAG_MARGIN),
       );
     };
+    const deleteSensor = (sensor: ElectricFieldSensor): void => {
+      model.removeSensor(sensor);
+      sensorItem.focus();
+    };
     const addSensorNode = (sensor: ElectricFieldSensor): void => {
-      const node = new ElectricFieldSensorNode(sensor, model, mvt, finishSensorDrag);
+      const node = new ElectricFieldSensorNode(sensor, model, mvt, {
+        release: finishSensorDrag,
+        remove: deleteSensor,
+      });
       sensorNodes.set(sensor, node);
       sensorLayer.addChild(node);
     };
@@ -199,16 +246,25 @@ export class ExploreScreenView extends ScreenView {
 
     // ── Voltmeter ──────────────────────────────────────────────────────────────
     // The voltmeter is large and usually carried by its body, so any overlap with the toolbox puts it away.
-    const voltmeter = new VoltmeterNode(model, mvt, () => {
-      if (toolBox?.getGlobalBounds().intersectsBounds(voltmeter.getGlobalBounds())) {
+    const voltmeter = new VoltmeterNode(model, mvt, {
+      release: (dropped) => {
+        // Putting the voltmeter away also interrupts its drag.
+        if (!model.voltmeterActiveProperty.value) {
+          return;
+        }
+        if (dropped && toolBox?.getGlobalBounds().intersectsBounds(voltmeter.getGlobalBounds())) {
+          model.voltmeterActiveProperty.value = false;
+          return;
+        }
+        moveTo(
+          model.voltmeterPositionProperty,
+          model.settlePosition(model.voltmeterPositionProperty.value, EXPLORE_SCREEN_VIEW_SETTINGS.VOLTMETER_MARGIN),
+        );
+      },
+      remove: () => {
         model.voltmeterActiveProperty.value = false;
-        return;
-      }
-      clampToBoard(
-        model.voltmeterPositionProperty,
-        model.fieldBoundsProperty.value,
-        EXPLORE_SCREEN_VIEW_SETTINGS.VOLTMETER_MARGIN,
-      );
+        voltmeterItem.focus();
+      },
     });
     this.addChild(voltmeter);
 
@@ -222,6 +278,9 @@ export class ExploreScreenView extends ScreenView {
     const tapeTipOffset = model.measuringTapeTipPositionProperty.value.minus(
       model.measuringTapeBasePositionProperty.value,
     );
+    // True only while handling the release of a pointer drag: keyboard and interrupted drags never put the tape away.
+    let tapeDropped = false;
+    let tapeOffset = tapeTipOffset;
     const measuringTapeNode = new MeasuringTapeNode(tapeUnitsProperty, {
       visibleProperty: model.measuringTapeActiveProperty,
       modelViewTransform: mvt,
@@ -231,70 +290,98 @@ export class ExploreScreenView extends ScreenView {
       textBackgroundColor: ElectricFieldMapperColors.measuringTapeReadoutBackgroundColorProperty,
       significantFigures: 1,
       dragBounds: model.fieldBoundsProperty.value,
+      baseDragListenerOptions: {
+        release: (event) => {
+          tapeDropped = event !== null;
+        },
+      },
+      // The library moves the tip by the requested step even where the base is stopped, which would change
+      // the length. Stop both ends together instead.
+      baseKeyboardDragListenerOptions: {
+        dragSpeed: EXPLORE_SCREEN_VIEW_SETTINGS.TAPE_KEYBOARD_DRAG_SPEED,
+        shiftDragSpeed: EXPLORE_SCREEN_VIEW_SETTINGS.TAPE_SHIFT_KEYBOARD_DRAG_SPEED,
+        mapPosition: (position) => {
+          tapeOffset = model.measuringTapeTipPositionProperty.value.minus(
+            model.measuringTapeBasePositionProperty.value,
+          );
+          return model.fitMeasuringTapeBase(position);
+        },
+        drag: () => {
+          model.measuringTapeTipPositionProperty.value = model.measuringTapeBasePositionProperty.value.plus(tapeOffset);
+        },
+      },
+      tipKeyboardDragListenerOptions: {
+        dragSpeed: EXPLORE_SCREEN_VIEW_SETTINGS.TAPE_KEYBOARD_DRAG_SPEED,
+        shiftDragSpeed: EXPLORE_SCREEN_VIEW_SETTINGS.TAPE_SHIFT_KEYBOARD_DRAG_SPEED,
+        mapPosition: (position) => model.settlePosition(position, 0),
+      },
     });
-    const focusTape = (node: Node): void => {
-      const visit = (current: Node): boolean => {
-        if (current.focusable) {
-          current.focus();
-          return true;
-        }
-        return current.children.some(visit);
-      };
-      visit(node);
+    // The library names both ends in English only and keeps them private, so find them by focusability: base, then tip.
+    const tapeEnds: Node[] = [];
+    const collectTapeEnds = (node: Node): void => {
+      if (node.focusable) {
+        tapeEnds.push(node);
+      }
+      node.children.forEach(collectTapeEnds);
     };
+    collectTapeEnds(measuringTapeNode);
+    const tapeEndNames = [a11y.controls.measuringTapeStringProperty, a11y.controls.measuringTapeTipStringProperty];
+    tapeEnds.forEach((end, index) => {
+      const name = tapeEndNames[index] ?? a11y.controls.measuringTapeStringProperty;
+      end.innerContent = name;
+      end.ariaLabel = name;
+      end.addInputListener(
+        new KeyboardListener({
+          keyStringProperties: REMOVE_ITEM_HOTKEY_DATA.keyStringProperties,
+          fire: () => {
+            putTapeAway();
+            tapeItem.focus();
+          },
+        }),
+      );
+    });
+    // Hiding the tape also interrupts any drag of it.
     const putTapeAway = (): void => {
-      measuringTapeNode.interruptSubtreeInput();
       model.measuringTapeActiveProperty.value = false;
     };
-    const addTapeDelete = (node: Node): void => {
-      if (node.focusable) {
-        node.addInputListener(
-          new KeyboardListener({
-            keyStringProperties: REMOVE_ITEM_HOTKEY_DATA.keyStringProperties,
-            fire: putTapeAway,
-          }),
-        );
-      }
-      for (const child of node.children) {
-        addTapeDelete(child);
-      }
+    const announceTape = (): void => {
+      tapeEnds[0]?.addAccessibleObjectResponse(
+        StringUtils.fillIn(a11y.responses.measuringTapeReadingStringProperty.value, {
+          distance: readMeasuringTape(model),
+        }),
+      );
     };
-    addTapeDelete(measuringTapeNode);
     measuringTapeNode.isBaseUserControlledProperty.lazyLink((controlled) => {
-      if (controlled) {
+      const dropped = tapeDropped;
+      tapeDropped = false;
+      if (controlled || !model.measuringTapeActiveProperty.value) {
         return;
       }
       const baseBounds = measuringTapeNode.localToParentBounds(measuringTapeNode.getLocalBaseBounds());
-      if (toolBox && this.globalToLocalBounds(toolBox.getGlobalBounds()).intersectsBounds(baseBounds)) {
+      if (dropped && toolBox && this.globalToLocalBounds(toolBox.getGlobalBounds()).intersectsBounds(baseBounds)) {
         putTapeAway();
         return;
       }
+      model.settleMeasuringTape("base");
       model.snapMeasuringTape();
+      announceTape();
     });
     measuringTapeNode.isTipUserControlledProperty.lazyLink((controlled) => {
-      if (!controlled) {
+      if (!controlled && model.measuringTapeActiveProperty.value) {
+        model.settleMeasuringTape("tip");
         model.snapMeasuringTape("tip");
+        announceTape();
       }
     });
-    this.addChild(measuringTapeNode);
+    // The tape moves itself to the front of its parent when dragged; its own layer keeps it below the open list.
+    const tapeLayer = new Node({ children: [measuringTapeNode] });
+    this.addChild(tapeLayer);
 
     // ── Toolbox items ──────────────────────────────────────────────────────────
-    /** Where keyboard-added items appear, staggered so they do not stack exactly. */
-    const nextPosition = (count: number) => ({
-      x: Math.min(
-        EXPLORE_SCREEN_VIEW_SETTINGS.NEXT_POSITION_X,
-        -0.6 + EXPLORE_SCREEN_VIEW_SETTINGS.NEXT_POSITION_X_FACTOR * count,
-      ),
-      y: Math.min(
-        2,
-        -0.6 +
-          EXPLORE_SCREEN_VIEW_SETTINGS.NEXT_POSITION_Y_FACTOR *
-            (count % EXPLORE_SCREEN_VIEW_SETTINGS.NEXT_POSITION_Y_CYCLE),
-      ),
-    });
     /**
      * A toolbox entry: pressing it creates an item at the icon and forwards the press so the
-     * new item is dragged straight away; Enter or Space places one for keyboard users.
+     * new item is dragged straight away. A click event places one: browsers send it for Enter and Space on a
+     * button, and assistive technology sends it directly.
      */
     const toolboxItem = (
       icon: Node,
@@ -302,7 +389,7 @@ export class ExploreScreenView extends ScreenView {
       accessibleName: TReadOnlyProperty<string>,
       helpText: TReadOnlyProperty<string>,
       startDrag: (event: PressListenerEvent, modelPoint: Vector2) => void,
-      placeWithKeyboard: () => void,
+      placeWithClick: () => void,
     ): Node => {
       const item = new Node({
         cursor: "grab",
@@ -329,7 +416,13 @@ export class ExploreScreenView extends ScreenView {
           startDrag(event, mvt.viewToModelPosition(viewPoint));
         }),
       );
-      item.addInputListener(new KeyboardListener({ keys: ["enter", "space"], fire: placeWithKeyboard }));
+      item.addInputListener({
+        click: (event) => {
+          if (event.canStartPress()) {
+            placeWithClick();
+          }
+        },
+      });
       return item;
     };
     const chargeItem = (q: 1 | -1): Node =>
@@ -346,7 +439,7 @@ export class ExploreScreenView extends ScreenView {
           }
         },
         () => {
-          const charge = model.addCharge(q, nextPosition(model.charges.length));
+          const charge = model.addCharge(q, model.findOpenPosition("charge"));
           chargeNodes.get(charge)?.focus();
         },
       );
@@ -363,9 +456,9 @@ export class ExploreScreenView extends ScreenView {
         }
       },
       () => {
-        const p = nextPosition(model.sensors.length);
-        const sensor = model.addSensor({ x: p.x + EXPLORE_SCREEN_VIEW_SETTINGS.SENSOR_X_OFFSET, y: p.y + 1 });
-        sensorNodes.get(sensor)?.focus();
+        const node = sensorNodes.get(model.addSensor(model.findOpenPosition("sensor")));
+        node?.focus();
+        node?.announceReading();
       },
     );
     const positiveItem = chargeItem(1);
@@ -405,6 +498,7 @@ export class ExploreScreenView extends ScreenView {
         model.voltmeterPositionProperty.reset();
         model.voltmeterActiveProperty.value = true;
         voltmeter.dragHandle.focus();
+        voltmeter.announceReading();
       },
     );
     model.voltmeterActiveProperty.link((active) => {
@@ -431,7 +525,8 @@ export class ExploreScreenView extends ScreenView {
         model.measuringTapeTipPositionProperty.reset();
         model.measuringTapeActiveProperty.value = true;
         measuringTapeNode.setDragBounds(model.fieldBoundsProperty.value);
-        focusTape(measuringTapeNode);
+        tapeEnds[0]?.focus();
+        announceTape();
       },
     );
     model.measuringTapeActiveProperty.link((active) => {
@@ -521,15 +616,14 @@ export class ExploreScreenView extends ScreenView {
     });
     const snapToGrid = check(model.snapToGridProperty, ui.snapToGridStringProperty);
     const seedAtVoltmeter = button(ui.seedAtProbeStringProperty, () => {
-      const p = model.voltmeterPositionProperty.value;
-      if (!model.isNearCharge(p)) {
-        model.addSeed(p);
-        this.addAccessibleContextResponse(a11y.responses.fieldLineDrawnStringProperty);
-      }
+      announceFieldLine(model.addSeed(model.voltmeterPositionProperty.value));
     });
-    model.voltmeterActiveProperty.link((enabled) => {
-      seedAtVoltmeter.enabled = enabled;
-    });
+    Multilink.multilink(
+      [model.voltmeterActiveProperty, model.changeCountProperty, model.fieldBoundsProperty],
+      (active) => {
+        seedAtVoltmeter.enabled = active && model.hasNetCharge();
+      },
+    );
     const clearLines = button(ui.clearLinesStringProperty, () => {
       model.clearSeeds();
       this.addAccessibleContextResponse(a11y.responses.fieldLinesClearedStringProperty);
@@ -593,18 +687,13 @@ export class ExploreScreenView extends ScreenView {
       { xMargin: EXPLORE_SCREEN_VIEW_SETTINGS.PANEL_X_MARGIN, yMargin: EXPLORE_SCREEN_VIEW_SETTINGS.PANEL_Y_MARGIN },
     );
     this.addChild(panel);
-    this.addChild(comboListParent);
     // Items dragged out of the boxes must draw above the panel; the voltmeter is the largest, so it goes under sensors.
     voltmeter.moveToFront();
     chargeLayer.moveToFront();
     sensorLayer.moveToFront();
-    measuringTapeNode.moveToFront();
+    tapeLayer.moveToFront();
+    this.addChild(comboListParent);
 
-    const hint = new Text(ui.hintStringProperty, {
-      font: "14px sans-serif",
-      fill: ElectricFieldMapperColors.textColorProperty,
-    });
-    this.addChild(hint);
     const reset = new ResetAllButton({
       ...FLAT_RESET_ALL_BUTTON_OPTIONS,
       listener: () => {
@@ -626,22 +715,35 @@ export class ExploreScreenView extends ScreenView {
     this.addChild(reset);
 
     // A wider or taller window reveals more field, and the controls move out to its edges.
-    this.visibleBoundsProperty.link((visibleBounds) => {
+    const placeHint = (): void => {
+      const visibleBounds = this.visibleBoundsProperty.value;
+      hint.left = visibleBounds.minX + SCREEN_VIEW_MARGIN;
+      hint.bottom = visibleBounds.maxY - SCREEN_VIEW_MARGIN + EXPLORE_SCREEN_VIEW_SETTINGS.CONSTRUCTOR_BOTTOM_OFFSET;
+    };
+    hint.localBoundsProperty.lazyLink(placeHint);
+    const layOut = (): void => {
+      const visibleBounds = this.visibleBoundsProperty.value;
       board.setRectBounds(visibleBounds);
+      panel.right = visibleBounds.maxX - SCREEN_VIEW_MARGIN;
+      panel.top = visibleBounds.minY + SCREEN_VIEW_MARGIN - EXPLORE_SCREEN_VIEW_SETTINGS.CONSTRUCTOR_TOP_OFFSET;
       const fieldBounds = mvt.viewToModelBounds(visibleBounds).intersection(ENLARGED_FIELD_BOUNDS);
+      model.controlsBoundsProperty.value = mvt.viewToModelBounds(panel.bounds);
       model.fieldBoundsProperty.value = fieldBounds;
       model.keepItemsInField();
       measuringTapeNode.setDragBounds(fieldBounds);
-      panel.right = visibleBounds.maxX - SCREEN_VIEW_MARGIN;
-      panel.top = visibleBounds.minY + SCREEN_VIEW_MARGIN - EXPLORE_SCREEN_VIEW_SETTINGS.CONSTRUCTOR_TOP_OFFSET;
       reset.right = visibleBounds.maxX - SCREEN_VIEW_MARGIN;
       reset.bottom = visibleBounds.maxY - SCREEN_VIEW_MARGIN;
       infoButton.right = reset.left - INFO_RESET_BUTTON_SPACING;
       infoButton.centerY = reset.centerY;
-      hint.maxWidth = Math.max(1, panel.left - visibleBounds.minX - 2 * SCREEN_VIEW_MARGIN);
-      hint.left = visibleBounds.minX + SCREEN_VIEW_MARGIN;
-      hint.bottom = visibleBounds.maxY - SCREEN_VIEW_MARGIN + EXPLORE_SCREEN_VIEW_SETTINGS.CONSTRUCTOR_BOTTOM_OFFSET;
-    });
+      hintText.lineWrap = Math.max(
+        EXPLORE_SCREEN_VIEW_SETTINGS.HINT_MIN_LINE_WRAP,
+        panel.left - visibleBounds.minX - 2 * (SCREEN_VIEW_MARGIN + EXPLORE_SCREEN_VIEW_SETTINGS.HINT_X_MARGIN),
+      );
+      placeHint();
+    };
+    this.visibleBoundsProperty.link(layOut);
+    // The panel's size depends on the language and on icons that load later.
+    panel.localBoundsProperty.lazyLink(layOut);
     this.addChild(
       new Node({ pdomOrder: [chargeLayer, sensorLayer, voltmeter, measuringTapeNode, panel, infoButton, reset] }),
     );

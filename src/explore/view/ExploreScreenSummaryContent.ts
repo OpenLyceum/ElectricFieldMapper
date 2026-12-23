@@ -1,7 +1,9 @@
 import { DerivedProperty, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
+import { StringUtils } from "scenerystack/phetcommon";
 import { ScreenSummaryContent } from "scenerystack/sim";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { ExploreModel } from "../model/ExploreModel.js";
+import { readField, readMeasuringTape, readVoltmeter } from "./readings.js";
 
 export class ExploreScreenSummaryContent extends ScreenSummaryContent {
   public constructor(model: ExploreModel) {
@@ -16,15 +18,49 @@ export class ExploreScreenSummaryContent extends ScreenSummaryContent {
         [activeProperty, activeStringProperty, inactiveStringProperty],
         (active, activeText, inactiveText) => (active ? activeText : inactiveText),
       );
-    const voltmeterState = describeState(
-      model.voltmeterActiveProperty,
-      states.voltmeterOnBoardStringProperty,
-      states.voltmeterInToolboxStringProperty,
+    // Readings stay current here, away from the focused tool, so they can be reread after a charge moves.
+    // They read whole-model state such as every charge position, which the change counts stand for.
+    const sensorReadingsProperty = new DerivedProperty(
+      [
+        model.sensorChangeCountProperty,
+        model.changeCountProperty,
+        model.fieldBoundsProperty,
+        states.sensorReadingStringProperty,
+        a11y.responses.fieldSensorReadingStringProperty,
+        a11y.responses.fieldSensorZeroStringProperty,
+        a11y.responses.fieldSensorOnChargeStringProperty,
+      ],
+      (_sensorChanges, _changes, _bounds, pattern) =>
+        model.sensors
+          .map((sensor, index) => {
+            const reading = readField(model, sensor.positionProperty.value).description;
+            return ` ${StringUtils.fillIn(pattern, { number: index + 1, reading })}`;
+          })
+          .join(""),
     );
-    const measuringTapeState = describeState(
-      model.measuringTapeActiveProperty,
-      states.measuringTapeOnBoardStringProperty,
-      states.measuringTapeInToolboxStringProperty,
+    const voltmeterStateProperty = new DerivedProperty(
+      [
+        model.voltmeterActiveProperty,
+        states.voltmeterOnBoardStringProperty,
+        states.voltmeterInToolboxStringProperty,
+        model.voltmeterPositionProperty,
+        model.changeCountProperty,
+        model.fieldBoundsProperty,
+      ],
+      (active, onBoard, inToolbox) =>
+        active ? StringUtils.fillIn(onBoard, { value: readVoltmeter(model) }) : inToolbox,
+    );
+    const measuringTapeStateProperty = new DerivedProperty(
+      [
+        model.measuringTapeActiveProperty,
+        states.measuringTapeOnBoardStringProperty,
+        states.measuringTapeInToolboxStringProperty,
+        model.measuringTapeBasePositionProperty,
+        model.measuringTapeTipPositionProperty,
+        StringManager.getInstance().getUiStrings().centimeterUnitStringProperty,
+      ],
+      (active, onBoard, inToolbox) =>
+        active ? StringUtils.fillIn(onBoard, { distance: readMeasuringTape(model) }) : inToolbox,
     );
     const voltageMapState = describeState(
       model.showVoltageProperty,
@@ -44,8 +80,9 @@ export class ExploreScreenSummaryContent extends ScreenSummaryContent {
     const details = new PatternStringProperty(a11y.currentDetailsStringProperty, {
       chargeCount: model.charges.lengthProperty,
       sensorCount: model.sensors.lengthProperty,
-      voltmeterState,
-      measuringTapeState,
+      sensorReadings: sensorReadingsProperty,
+      voltmeterState: voltmeterStateProperty,
+      measuringTapeState: measuringTapeStateProperty,
       voltageMapState,
       valuesState,
       fieldLineCount: fieldLineCountProperty,
@@ -60,8 +97,9 @@ export class ExploreScreenSummaryContent extends ScreenSummaryContent {
     this.disposeEmitter.addListener(() => {
       details.dispose();
       for (const property of [
-        voltmeterState,
-        measuringTapeState,
+        sensorReadingsProperty,
+        voltmeterStateProperty,
+        measuringTapeStateProperty,
         voltageMapState,
         valuesState,
         fieldLineCountProperty,

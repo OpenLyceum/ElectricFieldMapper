@@ -28,8 +28,9 @@ const negativeCharge = model.addCharge(-1, { x: 1, y: 0 });
 const sensor = model.addSensor({ x: 0, y: 2 });
 const a11y = StringManager.getInstance().getExploreA11yStrings();
 const noop = (): void => {
-  /* drops are not exercised */
+  /* drops and removal are not exercised */
 };
+const callbacks = { release: noop, remove: noop };
 
 const chargeNodeDependencies = (charge: PointCharge): readonly object[] => [
   model,
@@ -89,17 +90,17 @@ describeDisposalLeaks([
   },
   {
     name: "ChargeNode (positive)",
-    create: () => new ChargeNode(positiveCharge, model, mvt, noop),
+    create: () => new ChargeNode(positiveCharge, model, mvt, callbacks),
     keepAlive: () => chargeNodeDependencies(positiveCharge),
   },
   {
     name: "ChargeNode (negative)",
-    create: () => new ChargeNode(negativeCharge, model, mvt, noop),
+    create: () => new ChargeNode(negativeCharge, model, mvt, callbacks),
     keepAlive: () => chargeNodeDependencies(negativeCharge),
   },
   {
     name: "ElectricFieldSensorNode",
-    create: () => new ElectricFieldSensorNode(sensor, model, mvt, noop),
+    create: () => new ElectricFieldSensorNode(sensor, model, mvt, callbacks),
     keepAlive: sensorNodeDependencies,
   },
   {
@@ -112,7 +113,7 @@ describeDisposalLeaks([
 describe("charge and sensor views leave no listeners on live model state", () => {
   it("ChargeNode create/dispose keeps position, snap and a11y string listener counts flat", async () => {
     await expectNoListenerGrowth(chargeNodeDependencies(positiveCharge).slice(2), () => {
-      const node = new ChargeNode(positiveCharge, model, mvt, noop);
+      const node = new ChargeNode(positiveCharge, model, mvt, callbacks);
       positiveCharge.positionProperty.value = new Vector2(-2, 1);
       model.snapToGridProperty.value = !model.snapToGridProperty.value;
       node.dispose();
@@ -121,7 +122,7 @@ describe("charge and sensor views leave no listeners on live model state", () =>
 
   it("ElectricFieldSensorNode create/dispose keeps position, field and a11y string listener counts flat", async () => {
     await expectNoListenerGrowth(sensorNodeDependencies().slice(2), () => {
-      const node = new ElectricFieldSensorNode(sensor, model, mvt, noop);
+      const node = new ElectricFieldSensorNode(sensor, model, mvt, callbacks);
       sensor.positionProperty.value = new Vector2(0.5, 2);
       model.notifyChanged();
       model.showValuesProperty.value = !model.showValuesProperty.value;
