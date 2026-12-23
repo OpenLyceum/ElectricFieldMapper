@@ -43,9 +43,13 @@ The ideal point-charge field is singular at a charge. `CHARGE_RADIUS` masks that
 
 ## Interaction quirks
 
-- Do not change PDOM content (e.g. `accessibleParagraph`) of a focused node on every position change: it rebuilds the element and interrupts keyboard drags. Sensors and the voltmeter announce readings with `addAccessibleObjectResponse` on release instead.
+- Do not change PDOM content (e.g. `accessibleParagraph`) of a focused node on every position change: it rebuilds the element and interrupts keyboard drags. Sensors, the voltmeter and the measuring tape announce readings with `addAccessibleObjectResponse` on placement and release instead, and the screen summary carries the current readings (`readings.ts`).
 - The voltmeter's focusable drag handle and its buttons are siblings, so keys on a focused button never start a drag. The drag listener uses `targetNode` set to the translated outer node.
-- Keyboard drags are bounded to the visible field (`model.keyboardDragBoundsProperty`); pointer drags may leave it to reach a toolbox and are clamped on release. Shrinking the window moves items back into view via `keepItemsInField`, which does not switch the preset to Custom.
+- `KeyboardDragListener` passes a real event to `end`, so toolbox drops belong in `dragListenerOptions.end`. There a null event means the pointer drag was cancelled: the item settles on the board but is never removed.
+- Keyboard drags and releases go through `model.settlePosition`, which keeps items in the visible field and off the control panel (`controlsBoundsProperty`, set by the view). Pointer drags may cross both to reach a toolbox.
+- Toolbox items place on `click`, which browsers also send for Enter and Space; do not add an Enter/Space listener as well.
+- `addSeed` and `addEquipotentialAtVoltmeter` return `"added"` or the reason they refused; announce that result.
+- Shrinking the window moves items back into view via `keepItemsInField`, which does not switch the preset to Custom.
 
 ## Local reference material
 
